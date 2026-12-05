@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { assertBrandSpaceAccess } from '@/lib/auth'
 import { streamDriveFile } from '@/lib/driveStream'
+import { countBytes, recordBytes } from '@/lib/usage'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -26,8 +27,10 @@ export async function GET(
   const fileId = variant === 'o' ? item.driveFileId : variant === 'w' ? item.driveWebId || item.driveFileId : item.driveThumbId
   if (!fileId) return text(404, 'Not found')
 
-  return streamDriveFile(gallery.driveConnection, fileId, request, {
+  const res = await streamDriveFile(gallery.driveConnection, fileId, request, {
     contentType: variant === 'o' || (variant === 'w' && !item.driveWebId) ? item.contentType || 'application/octet-stream' : '',
     cacheControl: 'private, max-age=600',
   })
+  if (!res.body || res.status >= 300) return res
+  return new Response(countBytes(res.body, recordBytes), { status: res.status, headers: res.headers })
 }

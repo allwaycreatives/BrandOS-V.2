@@ -572,3 +572,11 @@ model GallerySet {
 
   @@index([galleryId])
 }
+
+// How much data the server sent each day through the gallery file routes. It feeds the "hosting allowance" meter and the safety
+// switch that pauses big downloads before the free plan's monthly limit is reached.
+model UsageDay {
+  day       String   @id // the UTC date, like 2026-12-05
+  bytes     BigInt   @default(0)
+  updatedAt DateTime @updatedAt
+}
