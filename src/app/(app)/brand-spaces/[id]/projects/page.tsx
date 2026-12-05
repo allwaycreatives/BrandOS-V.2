@@ -7,8 +7,7 @@ import { getProjectProgress } from '@/lib/projects'
 import { createProject } from './actions'
 import ProjectCard from '@/components/ProjectCard'
 
-export default async function BrandProjectsPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function BrandProjectsPage({ params }: { params: { id: string } }) {
   const access = await assertBrandSpaceAccess(params.id)
   if (!access || access.role === 'client') notFound()
   const { brandSpace } = access

@@ -14,8 +14,7 @@ import { formatBytes } from '@/lib/galleryFormat'
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '')
 const SERIF = "Georgia, 'Times New Roman', serif"
 
-export default async function ProjectPage(props: { params: Promise<{ id: string; projectId: string }> }) {
-  const params = await props.params;
+export default async function ProjectPage({ params }: { params: { id: string; projectId: string } }) {
   const access = await assertBrandSpaceAccess(params.id)
   if (!access || access.role === 'client') notFound()
 

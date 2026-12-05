@@ -4,8 +4,7 @@ import { notFound } from 'next/navigation'
 import { assertBrandSpaceAccess } from '@/lib/auth'
 import TemplateBuilder from './TemplateBuilder'
 
-export default async function TemplatePage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function TemplatePage({ params }: { params: { id: string } }) {
   const access = await assertBrandSpaceAccess(params.id)
   if (!access || access.role !== 'agency') notFound()
   const { brandSpace } = access

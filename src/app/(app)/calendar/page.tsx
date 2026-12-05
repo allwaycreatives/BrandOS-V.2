@@ -19,8 +19,7 @@ const CameraIcon = () => (
 )
 
 // Every brand's calendar in one place: who goes out when, and who is filming when. Colour shows the brand.
-export default async function AllCalendarsPage(props: { searchParams: Promise<{ m?: string; brand?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function AllCalendarsPage({ searchParams }: { searchParams: { m?: string; brand?: string } }) {
   const { user, organizationId } = await getOrCreateCurrentUser()
   const brands = (await getUserBrands(user.id, organizationId)).filter((b) => b.role !== 'client')
 

@@ -1,8 +1,7 @@
 import { db } from '@/lib/db'
 import AcceptInviteButton from './AcceptInviteButton'
 
-export default async function InvitePage(props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export default async function InvitePage({ params }: { params: { token: string } }) {
   const invite = await db.brandSpaceInvite
     .findUnique({ where: { token: params.token }, include: { brandSpace: true } })
     .catch(() => null)
