@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { assertBrandSpaceAccess, getOrCreateCurrentUser } from '@/lib/auth'
 import { driveConfigured } from '@/lib/googleDrive'
 import StorageCard from './StorageCard'
+import HostingUsage from '@/components/HostingUsage'
 import { formatBytes } from '@/lib/galleryFormat'
 import { createGallery } from './actions'
 
@@ -33,6 +34,7 @@ export default async function GalleriesPage({ params, searchParams }: { params: 
       </div>
 
       <StorageCard configured={driveConfigured()} email={conn?.email ?? null} returnTo={`/brand-spaces/${params.id}/galleries`} flag={searchParams.drive} />
+      <HostingUsage />
 
       <form action={createGallery} className="card" style={{ display: 'flex', gap: 8, marginBottom: 22, flexWrap: 'wrap' }}>
         <input type="hidden" name="brandSpaceId" value={params.id} />

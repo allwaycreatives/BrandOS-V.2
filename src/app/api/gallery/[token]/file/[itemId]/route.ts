@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { unlockCookieName, unlockCookieValue } from '@/lib/gallery'
 import { streamDriveFile } from '@/lib/driveStream'
+import { bytesLast30Days, countBytes, levelFor, recordBytes } from '@/lib/usage'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -31,11 +32,20 @@ export async function GET(request: Request, { params }: { params: { token: strin
   if (variant === 'o' && !gallery.allowDownload && (asDownload || item.kind !== 'video')) return text(403, 'Downloads are turned off for this gallery')
 
   // Videos are cached only in the viewer's own browser (so playback can buffer and seek smoothly); other originals are not cached at all.
-  const cacheControl = item.kind === 'video' && variant !== 't' ? 'private, max-age=3600' : variant === 'o' ? 'private, no-store' : gallery.passcodeHash ? 'private, max-age=3600' : 'public, max-age=3600, s-maxage=3600'
-  return streamDriveFile(gallery.driveConnection, fileId, request, {
+  const cacheControl = item.kind === 'video' && variant !== 't' ? 'private, max-age=3600' : variant === 'o' ? 'private, no-store' : gallery.passcodeHash ? 'private, max-age=3600' : 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400' // previews are cached for a day, so repeat views cost nothing
+
+  // Safety switch: near the monthly limit, big files (originals, downloads, videos) pause so the whole app stays online. Previews keep working.
+  const isBig = variant === 'o' || (item.kind === 'video' && variant !== 't')
+  if (isBig && levelFor(await bytesLast30Days()) === 'high') {
+    return new Response('Downloads are paused for a little while to keep this site online. Please try again later.', { status: 503, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', 'retry-after': '3600' } })
+  }
+
+  const res = await streamDriveFile(gallery.driveConnection, fileId, request, {
     // previews keep Drive's own type (jpeg/webp); originals use the type we recorded when they were uploaded
     contentType: variant === 'o' ? item.contentType || 'application/octet-stream' : '',
     cacheControl,
     downloadName: variant === 'o' && asDownload ? item.name : undefined,
   })
+  if (!res.body || res.status >= 300) return res
+  return new Response(countBytes(res.body, recordBytes), { status: res.status, headers: res.headers })
 }
