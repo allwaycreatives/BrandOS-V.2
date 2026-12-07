@@ -11,6 +11,8 @@ import TaskRow from '@/components/TaskRow'
 import FirstRun from '@/components/FirstRun'
 import QuickCreate from '@/components/QuickCreate'
 import DashHeader from '@/components/dashboard/DashHeader'
+import { dashSerif } from '@/components/dashboard/dashFont'
+import { currentUser } from '@clerk/nextjs/server'
 import BrandTiles from '@/components/dashboard/BrandTiles'
 import TodayPanel from '@/components/TodayPanel'
 import { TEMPLATE_LIST } from '../brand-spaces/[id]/boards/templates'
@@ -20,7 +22,10 @@ export default async function HomePage() {
   const brands = await getUserBrands(user.id, organizationId)
   const workBrands = brands.filter((b) => b.role !== 'client')
   const isClientOnly = brands.length > 0 && workBrands.length === 0
-  const firstName = user.name?.split(' ')[0]
+  // The name comes straight from the person's account, so it is always the one they signed up with (and updates if they change it).
+  const clerkUser = await currentUser().catch(() => null)
+  const rawFirst = clerkUser?.firstName?.trim() || user.name?.split(' ')[0]
+  const firstName = rawFirst ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1) : undefined
 
   const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
   const startOfToday = new Date()
@@ -91,8 +96,8 @@ export default async function HomePage() {
     : 'You are all caught up.'
 
   return (
-    <div className="dash">
-      <DashHeader greeting={firstName ? `Welcome back, ${firstName}` : 'Welcome back'} sub={sub} />
+    <div className={`dash ${dashSerif.variable}`}>
+      <DashHeader name={firstName} sub={sub} />
 
       {!isClientOnly && brands.length === 0 && <FirstRun templates={TEMPLATE_LIST} />}
 
@@ -102,10 +107,7 @@ export default async function HomePage() {
 
       {!isClientOnly && dueSoon.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Needs you</div>
-            <Link href="/tasks" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>See all tasks</Link>
-          </div>
+          <div className="dash-h"><h2>Needs you</h2><Link href="/tasks">See all tasks</Link></div>
           {dueSoon.map((t) => (
             <TaskRow
               key={t.id}
@@ -121,7 +123,7 @@ export default async function HomePage() {
 
       {!isClientOnly && reviewItems.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 2 }}>Reviews</div>
+          <div className="dash-h"><h2>Reviews</h2></div>
           {reviewItems.map((r) => {
             const b = brandById.get(r.brandSpaceId)
             const changes = r.status === 'changes_requested'
@@ -139,10 +141,7 @@ export default async function HomePage() {
 
       {!isClientOnly && activeProjects.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Projects</div>
-            <Link href="/projects" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>See all</Link>
-          </div>
+          <div className="dash-h"><h2>Projects</h2><Link href="/projects">See all</Link></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
             {activeProjects.map((p) => (
               <ProjectCard key={p.id} project={p} brand={brandById.get(p.brandSpaceId)!} progress={projectProgress.get(p.id) ?? { total: 0, done: 0 }} />
@@ -153,10 +152,7 @@ export default async function HomePage() {
 
       {!isClientOnly && activeCampaigns.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-            <div style={{ fontWeight: 600, fontSize: 15 }}>Campaigns</div>
-            <Link href="/campaigns" style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>See all</Link>
-          </div>
+          <div className="dash-h"><h2>Campaigns</h2><Link href="/campaigns">See all</Link></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
             {activeCampaigns.map((c) => (
               <CampaignCard key={c.id} campaign={c} brand={brandById.get(c.brandSpaceId)!} progress={campaignProgress.get(c.id) ?? { total: 0, published: 0 }} />
@@ -167,7 +163,7 @@ export default async function HomePage() {
 
       {isClientOnly && waitingOnYou.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 8 }}>Waiting for your feedback</div>
+          <div className="dash-h"><h2>Waiting for your feedback</h2></div>
           {waitingOnYou.map((d) => (
             <Link key={d.id} href={`/review/${d.reviewToken}`} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
               <BrandDot size={9} color={brandById.get(d.brandSpaceId)?.color} />

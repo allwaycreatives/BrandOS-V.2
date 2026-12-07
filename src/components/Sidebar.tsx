@@ -6,6 +6,9 @@ import { usePathname } from 'next/navigation'
 import BrandLogo from '@/components/BrandLogo'
 import NavIcon from '@/components/NavIcon'
 import { useEffect, useState } from 'react'
+import { Cormorant_Garamond } from 'next/font/google'
+
+const signSerif = Cormorant_Garamond({ subsets: ['latin'], weight: ['500'], style: ['italic'], variable: '--font-serif-side' })
 
 // The open brand's tools, grouped so eleven items read as three.
 const GROUP_OF: Record<string, string> = {
@@ -115,7 +118,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
     <>
     <button type="button" className="mobile-menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>☰</button>
     {open && <div className="sidebar-backdrop" onClick={() => setOpen(false)} />}
-    <aside className={`sidebar${open ? ' open' : ''}`} style={{ width: collapsed ? 64 : 220 }}>
+    <aside className={`sidebar ${signSerif.variable}${open ? ' open' : ''}`} style={{ width: collapsed ? 64 : 220 }}>
       <div className="sidebar-brand" style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}>
         {collapsed ? (
           <BrandLogo variant="icon" height={30} alt="Brand Console" />
@@ -171,15 +174,19 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
       </button>
 
       <div className="sidebar-footer" style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}>
-        <img src="/aw-logo.png" alt="" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.7 }} />
-        {!collapsed && (
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span>by All Way Creatives</span>
-            <span style={{ display: 'flex', gap: 12 }}>
+        {collapsed ? (
+          <img src="/aw-logo.png" alt="All Way Creatives" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.8 }} />
+        ) : (
+          <div className="sidebar-sign">
+            <span className="sidebar-made">
+              <img src="/aw-logo.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.85 }} />
+              <span style={{ whiteSpace: "nowrap" }}>by <em>All Way Creatives</em></span>
+            </span>
+            <span className="sidebar-legal">
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
             </span>
-          </span>
+          </div>
         )}
       </div>
     </aside>

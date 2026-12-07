@@ -105,13 +105,18 @@ a {
 .sidebar-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 14px 8px 2px;
-  border-top: 1px solid var(--border);
+  padding: 10px 10px 4px;
   font-size: 12px;
   line-height: 1.4;
   color: var(--text-muted);
 }
+.sidebar-sign { display: flex; flex-direction: column; gap: 9px; }
+.sidebar-made { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-secondary); }
+.sidebar-made em {
+  font-family: var(--font-serif-side), Georgia, 'Times New Roman', serif;
+  font-style: italic; font-size: 16.5px; line-height: 1; letter-spacing: 0.01em; color: var(--text-primary);
+}
+.sidebar-legal { display: flex; gap: 16px; padding-left: 28px; font-size: 12px; }
 .sidebar-footer a { color: var(--text-muted); }
 .sidebar-footer a:hover { color: var(--text-primary); }
 
@@ -733,15 +738,32 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 
 
 /* ---------- Dashboard: calm, spacious, one column of content ---------- */
-.dash { max-width: 1040px; margin: 0 auto; padding-top: 8px; }
+.dash { position: relative; isolation: isolate; overflow-x: clip; max-width: 1040px; margin: 0 auto; padding-top: 8px; }
+/* the one decoration: a faint warm glow behind the greeting */
+.dash-glow {
+  position: absolute; z-index: -1; top: -140px; left: 50%; transform: translateX(-50%);
+  width: min(960px, 130%); height: 560px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 105, 41, 0.11), rgba(255, 105, 41, 0));
+}
+:root[data-theme="light"] .dash-glow { background: radial-gradient(closest-side, rgba(255, 105, 41, 0.10), rgba(255, 105, 41, 0)); }
+/* the page settles in gently, one part after another */
+@keyframes dashIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.dash > *:not(.dash-glow) { animation: dashIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.dash > *:nth-child(3) { animation-delay: 0.06s; }
+.dash > *:nth-child(4) { animation-delay: 0.12s; }
+.dash > *:nth-child(5) { animation-delay: 0.18s; }
+.dash > *:nth-child(n+6) { animation-delay: 0.24s; }
+@media (prefers-reduced-motion: reduce) { .dash > * { animation: none !important; } }
 .dash-greeting {
   font-family: var(--font-serif-dash), Georgia, 'Times New Roman', serif;
-  font-weight: 500; font-size: clamp(38px, 5.6vw, 56px); line-height: 1.04; letter-spacing: -0.012em; margin: 0;
+  font-weight: 500; font-size: clamp(40px, 5.8vw, 60px); line-height: 1.04; letter-spacing: -0.012em; margin: 0;
+  opacity: 0; transition: opacity 0.6s ease;
 }
+.dash-greeting.ready { opacity: 1; }
 .dash-sub { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--text-secondary); }
 .dash-section { margin-bottom: 52px; }
 .dash-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
-.dash-h h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.dash-h h2 { font-family: var(--font-serif-dash), Georgia, 'Times New Roman', serif; font-size: 30px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.1; margin: 0; }
 .dash-h a { font-size: 14px; color: var(--text-secondary); }
 .dash-h a:hover { color: var(--text-primary); }
 

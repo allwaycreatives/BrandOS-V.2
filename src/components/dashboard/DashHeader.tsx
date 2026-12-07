@@ -1,13 +1,14 @@
-import { Cormorant_Garamond } from 'next/font/google'
+import Greeting from './Greeting'
 
-const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['500'], variable: '--font-serif-dash' })
-
-// The top of the dashboard: a large quiet greeting and one line under it.
-export default function DashHeader({ greeting, sub }: { greeting: string; sub: string }) {
+// The top of the dashboard: a soft glow, a greeting that fits the time of day, and one line under it.
+export default function DashHeader({ name, sub }: { name?: string; sub: string }) {
   return (
-    <header className={serif.variable} style={{ margin: '12px 0 44px' }}>
-      <h1 className="dash-greeting">{greeting}</h1>
-      <p className="dash-sub">{sub}</p>
-    </header>
+    <>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 44px' }}>
+        <Greeting name={name} />
+        <p className="dash-sub">{sub}</p>
+      </header>
+    </>
   )
 }
