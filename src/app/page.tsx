@@ -50,7 +50,7 @@ export default function HomePage() {
           <h1 style={{ fontFamily: SERIF, fontWeight: 500, fontSize: 'clamp(46px, 9.5vw, 92px)', lineHeight: 1.0, letterSpacing: '-0.015em', margin: 0, maxWidth: 840, textWrap: 'balance' }}>
             The operating system for creative brands.
           </h1>
-          <p style={{ fontSize: 'clamp(16px, 2.2vw, 19px)', lineHeight: 1.65, color: 'var(--text-secondary)', maxWidth: 520, margin: '28px 0 40px', textWrap: 'balance' }}>
+          <p style={{ fontSize: 'clamp(17px, 2.4vw, 22px)', lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.82, maxWidth: 660, margin: '30px 0 44px', textWrap: 'balance' }}>
             Discover your brand, manage the work, get client approvals, and deliver photos and videos in full quality, all in one place.
           </p>
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', width: '100%' }}>
