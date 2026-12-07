@@ -16,6 +16,7 @@ import { getOrCreateCurrentUser } from '@/lib/auth'
 import { getUserBrands } from '@/lib/brands'
 import BrandFamilyCard from './BrandFamilyCard'
 import FacesCard, { type FaceItem, type LinkedBrandItem } from './FacesCard'
+import { dashSerif } from '@/components/dashboard/dashFont'
 
 const STATUS_LABELS: Record<string, string> = {
   open: 'Waiting to start',
@@ -28,14 +29,12 @@ const STATUS_LABELS: Record<string, string> = {
   published: 'Published',
 }
 
-const SERIF = "Georgia, 'Times New Roman', serif"
-
 function Tile({ href, label, value, caption, hot }: { href: string; label: string; value: string | number; caption: string; hot?: boolean }) {
   return (
-    <Link href={href} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '14px 16px' }}>
-      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
-      <span style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.15, color: hot ? 'var(--accent-text)' : undefined }}>{value}</span>
-      <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{caption}</span>
+    <Link href={href} className="stat">
+      <span className="stat-label">{label}</span>
+      <span className={`stat-value${hot ? ' hot' : ''}`}>{value}</span>
+      <span className="stat-cap">{caption}</span>
     </Link>
   )
 }
@@ -63,68 +62,62 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
     ? rawStyle
     : ''
   const tones = Array.isArray(answers.tone_words) ? answers.tone_words : []
-  const label: React.CSSProperties = { fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }
+  const label: React.CSSProperties = { fontSize: 13.5, color: 'var(--text-muted)', marginBottom: 8 }
 
   const brandSummaryCard = latestResponse ? (
-    <div className="card" style={{ marginBottom: 28, padding: '22px 24px' }}>
-      <div style={{ ...label, color: 'var(--accent-text)', fontWeight: 600, marginBottom: 12 }}>Brand identity</div>
+    <section className="dash-section">
+      <div className="dash-h">
+        <h2>Brand identity</h2>
+        {role === 'agency' && (
+          <span style={{ display: 'flex', gap: 22, flexWrap: 'wrap' }}>
+            <Link href={`/brand-spaces/${params.id}/discovery`} style={{ color: 'var(--accent-text)' }}>View full discovery →</Link>
+            <Link href={`/brand-spaces/${params.id}/discovery/template`}>Customize questions</Link>
+          </span>
+        )}
+      </div>
       {knownFor && (
-        <div style={{ fontFamily: SERIF, fontSize: 24, lineHeight: 1.3, fontWeight: 600, marginBottom: 14 }}>
+        <p className="identity-quote">
           <ClampText text={knownFor} limit={170} />
-        </div>
+        </p>
       )}
       {tones.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 18 }}>
+        <div className="chips" style={{ marginBottom: 32 }}>
           {tones.map((t) => (
-            <span key={t} style={{ fontSize: 12, padding: '3px 10px', borderRadius: 999, border: '1px solid var(--border-strong)', color: 'var(--text-secondary)' }}>
-              {t}
-            </span>
+            <span key={t} className="chip">{t}</span>
           ))}
         </div>
       )}
       {(audience || style) && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 20, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+        <div className="identity-cols">
           {audience && (
             <div>
               <div style={label}>Audience</div>
-              <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-                <ClampText text={audience} limit={170} />
-              </div>
+              <div className="identity-text"><ClampText text={audience} limit={170} /></div>
             </div>
           )}
           {style && (
             <div>
               <div style={label}>Brand style</div>
-              <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-                <ClampText text={style} limit={170} />
-              </div>
+              <div className="identity-text"><ClampText text={style} limit={170} /></div>
             </div>
           )}
         </div>
       )}
-      {role === 'agency' && (
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 16, fontSize: 12.5 }}>
-          <Link href={`/brand-spaces/${params.id}/discovery`} style={{ color: 'var(--accent-text)' }}>
-            View full discovery →
-          </Link>
-          <Link href={`/brand-spaces/${params.id}/discovery/template`} style={{ color: 'var(--text-secondary)' }}>
-            Customize questions
-          </Link>
-        </div>
-      )}
-    </div>
+    </section>
   ) : role === 'client' ? (
     <div className="card-empty" style={{ marginBottom: 24 }}>No brand summary yet.</div>
   ) : (
-    <div className="card" style={{ marginBottom: 28, padding: '22px 24px', borderColor: 'var(--accent-dim)' }}>
-      <div style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Start with discovery</div>
-      <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 16, maxWidth: 520 }}>
-        Send this short questionnaire to your client. They answer in a few minutes, with no login, and you get a clear brand summary right here.
+    <section className="dash-section">
+      <div className="dash-panel">
+        <h2 className="panel-title">Start with discovery</h2>
+        <p className="identity-text" style={{ maxWidth: 520, margin: '0 0 24px' }}>
+          Send this short questionnaire to your client. They answer in a few minutes, with no login, and you get a clear brand summary right here.
+        </p>
+        <div style={{ maxWidth: 320 }}>
+          <DiscoveryLink brandSpaceId={params.id} />
+        </div>
       </div>
-      <div style={{ maxWidth: 320 }}>
-        <DiscoveryLink brandSpaceId={params.id} />
-      </div>
-    </div>
+    </section>
   )
 
   // ---- Client view: simple, with optional expand + comments ----
@@ -147,12 +140,16 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
     const commentsFor = (objectId: string) => allComments.filter((c) => c.objectId === objectId)
 
     return (
-      <div style={{ maxWidth: 640 }}>
-        <div style={{ marginBottom: 20 }}>
-          <div className="topbar-greeting">{brandSpace.name}</div>
-          <div className="topbar-sub">Here's what we're working on for you.</div>
+      <div className={`dash ${dashSerif.variable}`} style={{ maxWidth: 720, '--glow': brandColor(brandSpace.name) } as React.CSSProperties}>
+        <div className="dash-glow" aria-hidden="true" />
+        <header style={{ margin: '12px 0 44px' }}>
+          <h1 className="dash-title">
+            <span className="dash-title-dot"><BrandDot size={14} color={brandColor(brandSpace.name)} /></span>
+            <span>{brandSpace.name}</span>
+          </h1>
+          <p className="dash-sub">Here&apos;s what we&apos;re working on for you.</p>
           <SocialLinks brandSpaceId={params.id} links={parseSocial(brandSpace.socialLinks)} canEdit={false} />
-        </div>
+        </header>
 
         {brandSummaryCard}
 
@@ -229,28 +226,30 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
   const pTones = Array.isArray(pa.tone_words) ? pa.tone_words : []
   const inheritedCard =
     parent && inherited && (pKnown || pTones.length > 0) ? (
-      <div className="card" style={{ marginBottom: 28, padding: '22px 24px' }}>
-        <div style={{ ...label, color: 'var(--accent-text)', fontWeight: 600, marginBottom: 12 }}>From {parent.name}</div>
+      <section className="dash-section">
+        <div className="dash-h">
+          <h2>From {parent.name}</h2>
+          <Link href={`/brand-spaces/${parent.id}`} style={{ color: 'var(--accent-text)' }}>View {parent.name} →</Link>
+        </div>
         {pKnown && (
-          <div style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 1.3, fontWeight: 600, marginBottom: 14 }}>
+          <p className="identity-quote">
             <ClampText text={pKnown} limit={170} />
-          </div>
+          </p>
         )}
         {pTones.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+          <div className="chips" style={{ marginBottom: 28 }}>
             {pTones.map((t) => (
-              <span key={t} style={{ fontSize: 12, padding: '3px 10px', borderRadius: 999, border: '1px solid var(--border-strong)', color: 'var(--text-secondary)' }}>{t}</span>
+              <span key={t} className="chip">{t}</span>
             ))}
           </div>
         )}
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55, marginBottom: 14, maxWidth: 560 }}>
+        <p className="identity-text" style={{ maxWidth: 560, margin: '0 0 20px' }}>
           This is the shared brand&apos;s identity, shown as a starting point. Send {brandSpace.name} their own discovery link to capture their personal voice.
-        </div>
-        <div style={{ maxWidth: 320, marginBottom: 12 }}>
+        </p>
+        <div style={{ maxWidth: 320 }}>
           <DiscoveryLink brandSpaceId={params.id} />
         </div>
-        <Link href={`/brand-spaces/${parent.id}`} style={{ fontSize: 12.5, color: 'var(--accent-text)' }}>View {parent.name} →</Link>
-      </div>
+      </section>
     ) : null
 
   // The faces of a company brand. Brands linked under it with the older founder setup have no face
@@ -287,43 +286,47 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
   const showTeam = canInvite || role === 'agency'
 
   return (
-    <div>
-      <div style={{ marginBottom: 24, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          {parent && (
-            <Link href={`/brand-spaces/${parent.id}`} style={{ display: 'inline-block', fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 6 }}>
-              Part of {parent.name}
-            </Link>
-          )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <BrandDot size={14} color={brandColor(brandSpace.name)} />
-            <h1 style={{ fontFamily: SERIF, fontSize: 32, fontWeight: 600, margin: 0, lineHeight: 1.15 }}>{brandSpace.name}</h1>
-          </div>
-          <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 6 }}>
-            {summaryParts.length > 0 ? summaryParts.join('  ·  ') : responseCount > 0 ? 'Nothing in progress yet. Add a task, project or campaign to get going.' : 'Nothing in progress yet. Start with discovery or add a task.'}
-          </div>
-          <SocialLinks brandSpaceId={params.id} links={parseSocial(brandSpace.socialLinks)} canEdit />
-        </div>
-      </div>
+    <div className={`dash ${dashSerif.variable}`} style={{ '--glow': brandColor(brandSpace.name) } as React.CSSProperties}>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 48px' }}>
+        {parent && (
+          <Link href={`/brand-spaces/${parent.id}`} style={{ display: 'inline-block', fontSize: 14, color: 'var(--text-secondary)', marginBottom: 14 }}>
+            Part of {parent.name}
+          </Link>
+        )}
+        <h1 className="dash-title">
+          <span className="dash-title-dot"><BrandDot size={14} color={brandColor(brandSpace.name)} /></span>
+          <span>{brandSpace.name}</span>
+        </h1>
+        <p className="dash-sub">
+          {summaryParts.length > 0 ? summaryParts.join(', ') : responseCount > 0 ? 'Nothing in progress yet. Add a task, project or campaign to get going.' : 'Nothing in progress yet. Start with discovery or add a task.'}
+        </p>
+        <SocialLinks brandSpaceId={params.id} links={parseSocial(brandSpace.socialLinks)} canEdit />
+      </header>
 
       {attention.length > 0 && (
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 2 }}>Needs attention</div>
+        <section className="dash-section">
+          <div className="dash-h"><h2>Needs attention</h2></div>
           {attention.map((a) => (
-            <Link key={a.key} href={a.href} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13.5 }}>
-              <span style={{ fontSize: 11.5, color: 'var(--accent-text)', minWidth: 110 }}>{a.tag}</span>
+            <Link key={a.key} href={a.href} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 0', borderTop: '1px solid var(--border)', fontSize: 15 }}>
+              <span style={{ fontSize: 13.5, color: 'var(--accent-text)', minWidth: 130 }}>{a.tag}</span>
               <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.title}</span>
             </Link>
           ))}
-        </div>
+        </section>
       )}
 
       {inheritedCard ?? brandSummaryCard}
 
-      {showFaces && <FacesCard brandSpaceId={params.id} brandName={brandSpace.name} canEdit={role === 'agency'} faces={faceItems} extras={extraBrands} />}
+      {showFaces && (
+        <section className="dash-section">
+          <FacesCard brandSpaceId={params.id} brandName={brandSpace.name} canEdit={role === 'agency'} faces={faceItems} extras={extraBrands} />
+        </section>
+      )}
 
-      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Work</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12, marginBottom: 32 }}>
+      <section className="dash-section">
+      <div className="dash-h"><h2>Work</h2></div>
+      <div className="stat-grid">
         <Tile href={`${base}/tasks`} label="Tasks" value={openTasks} caption={overdueTasks.length > 0 ? `${overdueTasks.length}+ overdue` : 'open'} hot={overdueTasks.length > 0} />
         <Tile href={`${base}/campaigns`} label="Campaigns" value={activeCampaigns} caption="active" />
         <Tile href={`${base}/projects`} label="Projects" value={activeProjects} caption="in progress" />
@@ -334,11 +337,12 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
         <Tile href={`${base}/boards`} label="Boards" value={boardCount} caption="moodboards and plans" />
         <Tile href={`${base}/brand-kit`} label="Brand kit" value="Open" caption={responseCount > 0 ? 'bio and tagline options' : 'after discovery'} />
       </div>
+      </section>
 
       {showTeam && (
-        <>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Team &amp; sharing</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
+        <section className="dash-section">
+          <div className="dash-h"><h2>Team &amp; sharing</h2></div>
+          <div className="team-grid">
             {canInvite && (
               <div className="card">
                 <div style={{ fontWeight: 600, marginBottom: 6 }}>Invite someone</div>
@@ -371,7 +375,7 @@ export default async function BrandSpacePage({ params }: { params: { id: string 
               </Link>
             )}
           </div>
-        </>
+        </section>
       )}
 
       {role === 'agency' && (

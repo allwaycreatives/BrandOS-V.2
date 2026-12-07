@@ -1,5 +1,7 @@
 // Small, quiet line icons for the sidebar. One style everywhere: thin strokes, rounded ends.
 const PATHS: Record<string, React.ReactNode> = {
+  back: <path d="M14.5 6 8.5 12l6 6" />,
+  chevron: <path d="m7 10 5 5 5-5" />,
   home: <path d="M4 11.5 12 4l8 7.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
   tasks: (<><rect x="4" y="4" width="16" height="16" rx="4" /><path d="m8.5 12.3 2.4 2.4 4.6-5" /></>),
   calendar: (<><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M9 3.5v4M15 3.5v4" /></>),

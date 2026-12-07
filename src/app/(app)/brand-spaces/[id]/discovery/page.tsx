@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { assertBrandSpaceAccess } from '@/lib/auth'
 import { discoveryQuestions as defaultQuestions } from '@/lib/discoveryQuestions'
+import { dashSerif } from '@/components/dashboard/dashFont'
+import { brandColor } from '@/lib/brandColor'
 
 type QuestionLike = { id: string; prompt: string; section?: string }
 
@@ -23,15 +25,15 @@ export default async function DiscoverySummaryPage({ params }: { params: { id: s
     .catch(() => [])
 
   return (
-    <div style={{ maxWidth: 640 }}>
-      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-        ← {brandSpace!.name}
-      </Link>
-
-      <div style={{ marginTop: 8, marginBottom: 20 }}>
-        <div className="topbar-greeting">Brand Discovery Summary</div>
-        <div className="topbar-sub">Everything provided during discovery, kept here for reference.</div>
-      </div>
+    <div className={`dash ${dashSerif.variable}`} style={{ maxWidth: 760, '--glow': brandColor(brandSpace!.name) } as React.CSSProperties}>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 52px' }}>
+        <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+          ← {brandSpace!.name}
+        </Link>
+        <h1 className="dash-title" style={{ marginTop: 16 }}>Brand Discovery Summary</h1>
+        <p className="dash-sub">Everything provided during discovery, kept here for reference.</p>
+      </header>
 
       {responses.length === 0 ? (
         <div className="card-empty">No discovery responses yet.</div>
@@ -43,34 +45,32 @@ export default async function DiscoverySummaryPage({ params }: { params: { id: s
           const questions: QuestionLike[] = stored && stored.length > 0 ? stored : defaultQuestions
           const round = responses.length - index
           return (
-            <section key={response.id} style={{ marginBottom: 36 }}>
+            <section key={response.id} className="dash-section">
               {responses.length > 1 && (
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>
-                    Round {round}
-                    <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · {response.templateVersion?.template?.name || 'Discovery'}</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{when(response.submittedAt)}</div>
+                <div className="dash-h" style={{ alignItems: 'baseline' }}>
+                  <h2 style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap' }}>
+                    <span>Round {round}</span>
+                    <span style={{ fontFamily: 'var(--font-inter), sans-serif', fontSize: 14.5, color: 'var(--text-secondary)', letterSpacing: 0 }}>{response.templateVersion?.template?.name || 'Discovery'}</span>
+                  </h2>
+                  <span style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>{when(response.submittedAt)}</span>
                 </div>
               )}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
                 {questions.map((q) => {
                   const value = answers[q.id]
                   if (!value || (Array.isArray(value) && value.length === 0)) return null
                   return (
-                    <div key={q.id} className="card">
-                      {q.section && <div style={{ fontSize: 10, color: 'var(--accent-text)', marginBottom: 4 }}>{q.section}</div>}
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 6 }}>{q.prompt}</div>
+                    <div key={q.id} className="qa">
+                      {q.section && <div className="qa-section">{q.section}</div>}
+                      <div className="qa-q">{q.prompt}</div>
                       {Array.isArray(value) ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        <div className="chips">
                           {value.map((v) => (
-                            <span key={v} style={{ fontSize: 12, padding: '3px 10px', borderRadius: 999, border: '1px solid var(--border-strong)', color: 'var(--text-secondary)' }}>
-                              {v}
-                            </span>
+                            <span key={v} className="chip">{v}</span>
                           ))}
                         </div>
                       ) : (
-                        <div style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>{value}</div>
+                        <div className="qa-a">{value}</div>
                       )}
                     </div>
                   )

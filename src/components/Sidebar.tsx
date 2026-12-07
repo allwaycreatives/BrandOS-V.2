@@ -25,6 +25,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
   const [collapsedPref, setCollapsed] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [open, setOpen] = useState(false)
+  const [switching, setSwitching] = useState(false)
   // On phones the sidebar is a drawer and always shows full labels.
   const collapsed = collapsedPref && !mobile
 
@@ -39,6 +40,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
   // Close the drawer whenever you go somewhere.
   useEffect(() => {
     setOpen(false)
+    setSwitching(false)
   }, [pathname])
 
   useEffect(() => {
@@ -90,6 +92,8 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
       ]
     : []
 
+  const currentBrand = brands.find((b) => b.id === brandSpaceId)
+
   // Show only what this person can actually open.
   const currentRole = brands.find((b) => b.id === brandSpaceId)?.role
   const brandItems = allBrandItems.filter((item) => {
@@ -128,45 +132,82 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
       </div>
 
       <nav className="sidebar-nav">
-        {mainItems.map(renderLink)}
+        {currentBrand && brandItems.length > 0 ? (
+          <>
+            {/* Inside a brand the sidebar is about that brand only: a way back, a switcher, then its sections. */}
+            <Link href="/dashboard" className="sidebar-link sidebar-back" title={collapsed ? 'Home' : undefined} style={collapsed ? { justifyContent: 'center' } : undefined}>
+              <NavIcon name="back" />
+              {!collapsed && <span>Home</span>}
+            </Link>
 
-        {!collapsed && <div className="sidebar-label" style={{ marginTop: 24 }}>Brands</div>}
-        {collapsed && <div style={{ height: 18 }} />}
-        {ordered.map((b) => {
-          const isCurrent = brandSpaceId === b.id
-          const isChild = !!b.parentId && roots.some((r) => r.id === b.parentId)
-          return (
-            <div key={b.id} style={{ marginLeft: !collapsed && isChild ? 12 : 0 }}>
-              <Link
-                href={`/brand-spaces/${b.id}`}
-                title={collapsed ? b.name : undefined}
-                className="sidebar-link"
-                style={collapsed ? { justifyContent: 'center' } : isCurrent ? { color: 'var(--text-primary)', fontWeight: 500 } : undefined}
-              >
-                <BrandDot size={9} color={b.color} />
-                {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>}
-              </Link>
-              {isCurrent && brandItems.length > 0 && (
-                <div className="sidebar-sub" style={collapsed ? undefined : { marginLeft: 14, paddingLeft: 8, borderLeft: '1px solid var(--border)' }}>
-                  {GROUPS.map((g) => {
-                    const items = brandItems.filter((i) => GROUP_OF[i.label] === g)
-                    if (items.length === 0) return null
-                    return (
-                      <div key={g || 'top'}>
-                        {g && !collapsed && <div className="sidebar-label" style={{ marginTop: 14, marginBottom: 2 }}>{g}</div>}
-                        {items.map(renderLink)}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+            {collapsed ? (
+              <div title={currentBrand.name} style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 14px' }}>
+                <BrandDot size={11} color={currentBrand.color} />
+              </div>
+            ) : (
+              <>
+                <button type="button" className="sidebar-switch" onClick={() => setSwitching((v) => !v)} aria-expanded={switching}>
+                  <BrandDot size={10} color={currentBrand.color} />
+                  <span className="sidebar-switch-name">{currentBrand.name}</span>
+                  <span className="sidebar-switch-chev" style={{ transform: switching ? 'rotate(180deg)' : undefined }}><NavIcon name="chevron" size={16} /></span>
+                </button>
+                {switching && (
+                  <div className="sidebar-switch-list">
+                    {ordered.map((b) => {
+                      const isChild = !!b.parentId && roots.some((r) => r.id === b.parentId)
+                      return (
+                        <Link key={b.id} href={`/brand-spaces/${b.id}`} className="sidebar-link" style={{ marginLeft: isChild ? 12 : 0, color: b.id === currentBrand.id ? 'var(--text-primary)' : undefined }}>
+                          <BrandDot size={9} color={b.color} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="sidebar-compact">
+              {GROUPS.map((g) => {
+                const items = brandItems.filter((i) => GROUP_OF[i.label] === g)
+                if (items.length === 0) return null
+                return (
+                  <div key={g || 'top'}>
+                    {g && !collapsed && <div className="sidebar-label" style={{ marginTop: 14, marginBottom: 2 }}>{g}</div>}
+                    {g && collapsed && <div style={{ height: 10 }} />}
+                    {items.map(renderLink)}
+                  </div>
+                )
+              })}
             </div>
-          )
-        })}
-        {brands.length === 0 && !collapsed && (
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 10px' }}>No brands yet</div>
-        )}
+          </>
+        ) : (
+          <>
+            {mainItems.map(renderLink)}
 
+            {!collapsed && <div className="sidebar-label" style={{ marginTop: 24 }}>Brands</div>}
+            {collapsed && <div style={{ height: 18 }} />}
+            {ordered.map((b) => {
+              const isChild = !!b.parentId && roots.some((r) => r.id === b.parentId)
+              return (
+                <div key={b.id} style={{ marginLeft: !collapsed && isChild ? 12 : 0 }}>
+                  <Link
+                    href={`/brand-spaces/${b.id}`}
+                    title={collapsed ? b.name : undefined}
+                    className="sidebar-link"
+                    style={collapsed ? { justifyContent: 'center' } : undefined}
+                  >
+                    <BrandDot size={9} color={b.color} />
+                    {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>}
+                  </Link>
+                </div>
+              )
+            })}
+            {brands.length === 0 && !collapsed && (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 10px' }}>No brands yet</div>
+            )}
+          </>
+        )}
       </nav>
 
       <button type="button" className="sidebar-collapse-btn" onClick={toggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
