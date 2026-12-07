@@ -1,19 +1,19 @@
 :root {
-  --bg-app: #000000;
-  --bg-sidebar: #000000;
-  --bg-card: #0a0a0a;
-  --bg-card-hover: #141414;
-  --border: #1d1d1d;
-  --border-strong: #2c2c2c;
-  --text-primary: #f2f2f2;
-  --text-secondary: #9a9a9a;
-  --text-muted: #6b6b6b;
+  --bg-app: #0e0d0c;
+  --bg-sidebar: #131210;
+  --bg-card: #1a1816;
+  --bg-card-hover: #221f1c;
+  --border: #2a2622;
+  --border-strong: #3a352f;
+  --text-primary: #f2eee7;
+  --text-secondary: #aca69b;
+  --text-muted: #7d776d;
   --accent: #ff6929;
-  --accent-dim: #341e17;
+  --accent-dim: #3a2217;
   --radius: 14px;
   --accent-text: #ff6929;
   --accent-border: #6b2f17;
-  --hover-bg: rgba(255, 255, 255, 0.04);
+  --hover-bg: rgba(255, 240, 220, 0.055);
   --canvas-dot: rgba(255, 255, 255, 0.09);
   --scroll-thumb: rgba(255, 255, 255, 0.16);
   --scroll-thumb-hover: rgba(255, 255, 255, 0.3);
@@ -860,3 +860,42 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   .stat-value { font-size: 34px; }
   .qa-a { font-size: 17px; }
 }
+
+
+/* ---------- Dark mode: layered like light mode (page, then raised cards), in warm tones ---------- */
+:root:not([data-theme="light"]) .card,
+:root:not([data-theme="light"]) .dash-tile,
+:root:not([data-theme="light"]) .stat,
+:root:not([data-theme="light"]) .dash-panel { box-shadow: inset 0 1px 0 rgba(255, 240, 220, 0.045), 0 1px 2px rgba(0, 0, 0, 0.35); }
+:root:not([data-theme="light"]) .sidebar { box-shadow: inset -1px 0 0 rgba(255, 240, 220, 0.03); }
+:root:not([data-theme="light"]) .dash-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--glow, #ff6929) 20%, transparent), transparent); }
+
+/* ---------- Copy buttons ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px 28px; flex-wrap: wrap; }
+.qa-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.qa-head .qa-q { flex: 1; min-width: 0; margin-bottom: 0; padding-top: 6px; }
+.copy-btn {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0; border: none; border-radius: 9px; box-shadow: none;
+  background: transparent; color: var(--text-muted); cursor: pointer; transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+.copy-btn:hover, .copy-btn:focus-visible { background: var(--hover-bg); color: var(--text-primary); }
+.copy-btn.done { color: #3fb27f; }
+.copy-btn::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); right: 0; padding: 5px 10px; border-radius: 8px;
+  background: var(--text-primary); color: var(--bg-app); font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+  opacity: 0; transform: translateY(3px); pointer-events: none; transition: opacity 0.12s ease, transform 0.12s ease; z-index: 5;
+}
+.copy-btn:hover::after, .copy-btn:focus-visible::after { opacity: 1; transform: none; }
+.qa .copy-btn { opacity: 0; }
+.qa:hover .copy-btn, .qa .copy-btn:focus-visible, .qa .copy-btn.done { opacity: 1; }
+@media (hover: none) { .qa .copy-btn { opacity: 1; } .copy-btn::after { display: none; } }
+.copy-all {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 0; padding: 10px 18px; border-radius: 999px; box-shadow: none;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--text-primary); font-size: 14.5px; font-weight: 500;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.copy-all:hover { background: var(--bg-card-hover); }
+.copy-all.done { color: #3fb27f; border-color: #3fb27f; }
+.copy-pop { animation: copyPop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes copyPop { from { transform: scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
