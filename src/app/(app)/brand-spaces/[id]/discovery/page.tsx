@@ -8,6 +8,8 @@ import { brandColor } from '@/lib/brandColor'
 import { CopyAllButton, CopyIconButton } from '@/components/CopyButton'
 
 type QuestionLike = { id: string; prompt: string; section?: string }
+type RoundItem = { id: string; section?: string; prompt: string; value: string | string[]; text: string }
+type Round = { id: string; round: number; name: string; date: string; items: RoundItem[]; body: string }
 
 const when = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -28,12 +30,12 @@ export default async function DiscoverySummaryPage({ params }: { params: { id: s
   const asText = (v: string | string[]) => (Array.isArray(v) ? v.join(', ') : v)
 
   // Work out every round once, so the page and the copy buttons always agree.
-  const rounds = responses.map((response, index) => {
+  const rounds: Round[] = responses.map((response, index): Round => {
     const answers = (response.answersJson as Record<string, string | string[]>) || {}
     // Use the actual question set that produced this response, so labels are always right.
     const stored = response.templateVersion?.questionsJson as QuestionLike[] | undefined
     const questions: QuestionLike[] = stored && stored.length > 0 ? stored : defaultQuestions
-    const items = questions.flatMap((q) => {
+    const items = questions.flatMap((q): RoundItem[] => {
       const value = answers[q.id]
       if (!value || (Array.isArray(value) && value.length === 0)) return []
       return [{ id: q.id, section: q.section, prompt: q.prompt, value, text: asText(value) }]
