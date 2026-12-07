@@ -43,24 +43,16 @@ export default function QuickCreate({ brands }: { brands: Brand[] }) {
   }
 
   return (
-    <div className="card" style={{ padding: '16px 18px', marginBottom: 28 }}>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+    <div className="dash-quick">
+      <div className="qc-tabs">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
+            className={`qc-tab${tab === t.key ? ' on' : ''}`}
             onClick={() => {
               setTab(t.key)
               setMsg(null)
-            }}
-            style={{
-              padding: '5px 14px',
-              fontSize: 13,
-              borderRadius: 999,
-              background: tab === t.key ? 'var(--accent-dim)' : 'transparent',
-              borderColor: tab === t.key ? 'var(--accent)' : 'var(--border-strong)',
-              color: tab === t.key ? 'var(--accent-text)' : 'var(--text-secondary)',
-              fontWeight: tab === t.key ? 600 : 400,
             }}
           >
             {t.label}

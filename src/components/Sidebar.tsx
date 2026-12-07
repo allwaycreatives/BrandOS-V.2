@@ -4,6 +4,7 @@ import BrandDot from '@/components/BrandDot'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import BrandLogo from '@/components/BrandLogo'
+import NavIcon from '@/components/NavIcon'
 import { useEffect, useState } from 'react'
 
 // The open brand's tools, grouped so eleven items read as three.
@@ -57,32 +58,32 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
   const ordered = roots.flatMap((r) => [r, ...brands.filter((c) => c.parentId === r.id)])
 
   const mainItems = [
-    { label: 'Home', href: '/dashboard', icon: '⌂' },
-    { label: 'My tasks', href: '/tasks', icon: '☑' },
-    { label: 'All calendars', href: '/calendar', icon: '▦' },
-    { label: 'Projects', href: '/projects', icon: '▣' },
-    { label: 'Campaigns', href: '/campaigns', icon: '◈' },
-    { label: 'Ideas', href: '/ideas', icon: '✧' },
-    { label: 'Templates', href: '/templates', icon: '❏' },
+    { label: 'Home', href: '/dashboard', icon: 'home' },
+    { label: 'My tasks', href: '/tasks', icon: 'tasks' },
+    { label: 'All calendars', href: '/calendar', icon: 'calendar' },
+    { label: 'Projects', href: '/projects', icon: 'projects' },
+    { label: 'Campaigns', href: '/campaigns', icon: 'campaigns' },
+    { label: 'Ideas', href: '/ideas', icon: 'ideas' },
+    { label: 'Templates', href: '/templates', icon: 'templates' },
   ]
 
   const hasFamily = !!brandSpaceId && (brands.some((b) => b.parentId === brandSpaceId) || !!brands.find((b) => b.id === brandSpaceId)?.parentId)
   const allBrandItems = brandSpaceId
     ? [
-        { label: 'Overview', href: `/brand-spaces/${brandSpaceId}`, icon: '◧' },
-        { label: 'Discovery', href: `/brand-spaces/${brandSpaceId}/discovery`, icon: '◎' },
-        { label: 'Strategy', href: `/brand-spaces/${brandSpaceId}/strategy`, icon: '◇' },
-        { label: 'Brand Kit', href: `/brand-spaces/${brandSpaceId}/brand-kit`, icon: '✦' },
-        { label: 'Projects', href: `/brand-spaces/${brandSpaceId}/projects`, icon: '▣' },
-        { label: 'Campaigns', href: `/brand-spaces/${brandSpaceId}/campaigns`, icon: '◈' },
-        { label: 'Ideas', href: `/brand-spaces/${brandSpaceId}/ideas`, icon: '✧' },
-        { label: 'Reviews', href: `/brand-spaces/${brandSpaceId}/reviews`, icon: '✔' },
-        { label: 'Galleries', href: `/brand-spaces/${brandSpaceId}/galleries`, icon: '▥' },
-        { label: 'Calendar', href: `/brand-spaces/${brandSpaceId}/calendar`, icon: '▦' },
-        { label: 'Boards', href: `/brand-spaces/${brandSpaceId}/boards`, icon: '▤' },
-        { label: 'Tasks', href: `/brand-spaces/${brandSpaceId}/tasks`, icon: '☑' },
-        { label: 'People', href: `/brand-spaces/${brandSpaceId}/people`, icon: '☺' },
-        ...(hasFamily ? [{ label: 'Family', href: `/brand-spaces/${brandSpaceId}/family`, icon: '❖' }] : []),
+        { label: 'Overview', href: `/brand-spaces/${brandSpaceId}`, icon: 'overview' },
+        { label: 'Discovery', href: `/brand-spaces/${brandSpaceId}/discovery`, icon: 'discovery' },
+        { label: 'Strategy', href: `/brand-spaces/${brandSpaceId}/strategy`, icon: 'strategy' },
+        { label: 'Brand Kit', href: `/brand-spaces/${brandSpaceId}/brand-kit`, icon: 'brandkit' },
+        { label: 'Projects', href: `/brand-spaces/${brandSpaceId}/projects`, icon: 'projects' },
+        { label: 'Campaigns', href: `/brand-spaces/${brandSpaceId}/campaigns`, icon: 'campaigns' },
+        { label: 'Ideas', href: `/brand-spaces/${brandSpaceId}/ideas`, icon: 'ideas' },
+        { label: 'Reviews', href: `/brand-spaces/${brandSpaceId}/reviews`, icon: 'reviews' },
+        { label: 'Galleries', href: `/brand-spaces/${brandSpaceId}/galleries`, icon: 'galleries' },
+        { label: 'Calendar', href: `/brand-spaces/${brandSpaceId}/calendar`, icon: 'calendar' },
+        { label: 'Boards', href: `/brand-spaces/${brandSpaceId}/boards`, icon: 'boards' },
+        { label: 'Tasks', href: `/brand-spaces/${brandSpaceId}/tasks`, icon: 'tasks' },
+        { label: 'People', href: `/brand-spaces/${brandSpaceId}/people`, icon: 'people' },
+        ...(hasFamily ? [{ label: 'Family', href: `/brand-spaces/${brandSpaceId}/family`, icon: 'family' }] : []),
       ]
     : []
 
@@ -104,7 +105,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
         className={`sidebar-link${isActive ? ' active' : ''}`}
         style={collapsed ? { justifyContent: 'center' } : undefined}
       >
-        <span aria-hidden="true">{item.icon}</span>
+        <NavIcon name={item.icon} />
         {!collapsed && <span>{item.label}</span>}
       </Link>
     )
@@ -119,15 +120,15 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
         {collapsed ? (
           <BrandLogo variant="icon" height={30} alt="Brand Console" />
         ) : (
-          <BrandLogo variant="full" height={52} className="splash-fade splash-delay-1" />
+          <BrandLogo variant="full" height={44} className="splash-fade splash-delay-1" />
         )}
       </div>
 
-      <nav className="sidebar-nav" style={{ flex: 1, overflowY: 'auto' }}>
+      <nav className="sidebar-nav">
         {mainItems.map(renderLink)}
 
-        {!collapsed && <div className="sidebar-label" style={{ marginTop: 18 }}>Brands</div>}
-        {collapsed && <div style={{ height: 14 }} />}
+        {!collapsed && <div className="sidebar-label" style={{ marginTop: 24 }}>Brands</div>}
+        {collapsed && <div style={{ height: 18 }} />}
         {ordered.map((b) => {
           const isCurrent = brandSpaceId === b.id
           const isChild = !!b.parentId && roots.some((r) => r.id === b.parentId)
@@ -137,7 +138,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
                 href={`/brand-spaces/${b.id}`}
                 title={collapsed ? b.name : undefined}
                 className="sidebar-link"
-                style={collapsed ? { justifyContent: 'center' } : isCurrent ? { color: 'var(--text-primary)', fontWeight: 600 } : undefined}
+                style={collapsed ? { justifyContent: 'center' } : isCurrent ? { color: 'var(--text-primary)', fontWeight: 500 } : undefined}
               >
                 <BrandDot size={9} color={b.color} />
                 {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</span>}
@@ -149,7 +150,7 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
                     if (items.length === 0) return null
                     return (
                       <div key={g || 'top'}>
-                        {g && !collapsed && <div className="sidebar-label" style={{ marginTop: 10, marginBottom: 2, fontSize: 10.5 }}>{g}</div>}
+                        {g && !collapsed && <div className="sidebar-label" style={{ marginTop: 14, marginBottom: 2 }}>{g}</div>}
                         {items.map(renderLink)}
                       </div>
                     )
@@ -165,26 +166,19 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
 
       </nav>
 
-      <button
-        type="button"
-        className="sidebar-collapse-btn"
-        onClick={toggleCollapsed}
-        style={{
-          margin: '0 6px 8px',
-          padding: '6px 0',
-          fontSize: 12,
-          background: 'transparent',
-          border: '1px solid var(--border-strong)',
-        }}
-      >
+      <button type="button" className="sidebar-collapse-btn" onClick={toggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
         {collapsed ? '»' : '« Collapse'}
       </button>
 
       <div className="sidebar-footer" style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}>
-        <img src="/aw-logo.png" alt="" style={{ width: 14, height: 14, objectFit: 'contain', opacity: 0.7 }} />
+        <img src="/aw-logo.png" alt="" style={{ width: 16, height: 16, objectFit: 'contain', opacity: 0.7 }} />
         {!collapsed && (
-          <span>
-            by All Way Creatives · <a href="/privacy" style={{ textDecoration: 'underline' }}>Privacy</a> · <a href="/terms" style={{ textDecoration: 'underline' }}>Terms</a>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span>by All Way Creatives</span>
+            <span style={{ display: 'flex', gap: 12 }}>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+            </span>
           </span>
         )}
       </div>
