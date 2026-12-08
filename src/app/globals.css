@@ -931,3 +931,44 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   .new-row .primary { width: 100%; }
   .new-row select { width: 100%; }
 }
+
+
+/* ---------- Ideas and menus ---------- */
+.idea-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 26px 0; border-top: 1px solid var(--border); }
+.idea-main { flex: 1; min-width: 0; }
+.idea-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13.5px; color: var(--text-muted); }
+.idea-title { font-family: var(--font-serif-dash), Georgia, 'Times New Roman', serif; font-weight: 500; font-size: 27px; line-height: 1.18; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.idea-notes { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--text-secondary); max-width: 62ch; }
+.idea-actions { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+@media (max-width: 640px) { .idea-row { flex-direction: column; gap: 16px; } }
+
+.menu { position: relative; }
+.menu > summary { list-style: none; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 18px; border: 1px solid var(--border-strong); border-radius: 999px;
+  font-size: 14.5px; color: var(--text-primary); cursor: pointer; user-select: none; transition: background 0.12s ease;
+}
+.menu-btn:hover, .menu[open] > .menu-btn { background: var(--bg-card-hover); }
+.menu-btn.icon { width: 42px; padding: 0; justify-content: center; color: var(--text-secondary); }
+.menu-panel {
+  position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; min-width: 270px; padding: 6px;
+  background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+.menu-panel.right { left: auto; right: 0; min-width: 170px; }
+.menu-panel button {
+  display: block; width: 100%; min-height: 42px; padding: 10px 12px; text-align: left; border: none; border-radius: 9px;
+  background: transparent; box-shadow: none; font-size: 14.5px; color: var(--text-primary);
+}
+.menu-panel button:hover { background: var(--hover-bg); }
+.menu-panel .danger { color: var(--text-muted); }
+.menu-post { display: flex; gap: 6px; align-items: center; padding: 2px; }
+.menu-post select { height: 42px; min-height: 42px; flex: 0 0 auto; padding: 0 8px; font-size: 14px; border-radius: 9px; }
+.menu-post button { flex: 1; }
+
+/* menus in an idea row open toward the page, never past its edge */
+.idea-actions .menu-panel { left: auto; right: 0; }
+@media (max-width: 640px) {
+  .idea-actions .menu:first-child .menu-panel { left: 0; right: auto; }
+  .idea-actions .menu-panel { max-width: calc(100vw - 32px); }
+}

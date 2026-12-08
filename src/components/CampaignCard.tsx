@@ -6,27 +6,27 @@ export default function CampaignCard({
   campaign,
   brand,
   progress,
+  showStage = true,
 }: {
   campaign: { id: string; brandSpaceId: string; name: string; status: string; goal: string | null }
   brand: { name: string; color: string }
   progress: { total: number; published: number }
+  showStage?: boolean
 }) {
   const pct = progress.total ? Math.round((progress.published / progress.total) * 100) : 0
   return (
-    <Link href={`/brand-spaces/${campaign.brandSpaceId}/campaigns/${campaign.id}`} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
+    <Link href={`/brand-spaces/${campaign.brandSpaceId}/campaigns/${campaign.id}`} className="proj-card">
+      <span className="proj-top">
         <BrandDot size={8} color={brand.color} />
-        <span style={{ flex: 1 }}>{brand.name}</span>
-        <span>{STATUS_LABEL[campaign.status] ?? campaign.status}</span>
-      </div>
-      <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 600, fontSize: 16 }}>{campaign.name}</div>
-      {campaign.goal && <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{campaign.goal}</div>}
-      <div style={{ height: 4, borderRadius: 2, background: 'var(--border)', overflow: 'hidden' }}>
-        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent)' }} />
-      </div>
-      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-        {progress.total === 0 ? 'No content yet' : `${progress.published} of ${progress.total} published`}
-      </div>
+        <span className="grow">{brand.name}</span>
+        {showStage && <span>{STATUS_LABEL[campaign.status] ?? campaign.status}</span>}
+      </span>
+      <span className="proj-name">{campaign.name}</span>
+      {campaign.goal && <span className="proj-desc">{campaign.goal}</span>}
+      <span className="proj-bar"><i style={{ width: `${pct}%` }} /></span>
+      <span className="proj-meta">
+        <span>{progress.total === 0 ? 'No content yet' : `${progress.published} of ${progress.total} published`}</span>
+      </span>
     </Link>
   )
 }

@@ -4,6 +4,7 @@ import { getUserBrands } from '@/lib/brands'
 import { getCampaignProgress } from '@/lib/campaigns'
 import { createCampaign } from '../brand-spaces/[id]/campaigns/actions'
 import CampaignCard from '@/components/CampaignCard'
+import { dashSerif } from '@/components/dashboard/dashFont'
 
 const ORDER = ['live', 'planning', 'done']
 const HEADING: Record<string, string> = { live: 'Live', planning: 'Planning', done: 'Done' }
@@ -19,13 +20,16 @@ export default async function AllCampaignsPage() {
   const progress = await getCampaignProgress(campaigns.map((c) => c.id))
 
   return (
-    <div>
-      <div className="topbar-greeting">Campaigns</div>
-      <div className="topbar-sub" style={{ marginBottom: 20 }}>Every campaign across your brands, from idea to posted.</div>
+    <div className={`dash ${dashSerif.variable}`}>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 40px' }}>
+        <h1 className="dash-title">Campaigns</h1>
+        <p className="dash-sub">Every campaign across your brands, from idea to posted.</p>
+      </header>
 
       {brands.length > 0 ? (
-        <form action={createCampaign} className="card" style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
-          <input name="name" required placeholder="New campaign, e.g. Summer launch" style={{ flex: 1, minWidth: 200 }} />
+        <form action={createCampaign} className="new-row" style={{ marginBottom: 56 }}>
+          <input name="name" required placeholder="New campaign, e.g. Summer launch" style={{ flex: 1, minWidth: 220 }} />
           <select name="brandSpaceId" defaultValue={brands[0].id}>
             {brands.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
@@ -45,14 +49,17 @@ export default async function AllCampaignsPage() {
         const list = campaigns.filter((c) => c.status === status)
         if (list.length === 0) return null
         return (
-          <div key={status} style={{ marginBottom: 26 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{HEADING[status]} · {list.length}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
+          <section key={status} className="dash-section">
+            <div className="dash-h">
+              <h2>{HEADING[status]}</h2>
+              <span className="dash-count">{list.length} {list.length === 1 ? 'campaign' : 'campaigns'}</span>
+            </div>
+            <div className="proj-grid">
               {list.map((c) => (
-                <CampaignCard key={c.id} campaign={c} brand={brandById.get(c.brandSpaceId)!} progress={progress.get(c.id) ?? { total: 0, published: 0 }} />
+                <CampaignCard key={c.id} campaign={c} brand={brandById.get(c.brandSpaceId)!} progress={progress.get(c.id) ?? { total: 0, published: 0 }} showStage={false} />
               ))}
             </div>
-          </div>
+          </section>
         )
       })}
     </div>
