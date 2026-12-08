@@ -5,6 +5,7 @@ import { getUserBrands } from '@/lib/brands'
 import { db } from '@/lib/db'
 import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
+import Ambient from '@/components/Ambient'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationId } = await getOrCreateCurrentUser()
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="app-shell">
+      <Ambient brands={brands.map((b) => ({ id: b.id, color: b.color }))} />
       <Sidebar brands={brands} />
       <div className="main-area">
         <div className="topbar" style={{ justifyContent: 'flex-end' }}>

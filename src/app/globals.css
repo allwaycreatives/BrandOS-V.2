@@ -748,7 +748,7 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 
 /* ---------- Dashboard: calm, spacious, one column of content ---------- */
 .dash { position: relative; isolation: isolate; overflow-x: clip; max-width: 1040px; margin: 0 auto; padding-top: 8px; }
-/* the one decoration: a faint warm glow behind the greeting */
+/* the per-page glow is replaced by the full-page .ambient glow below */
 .dash-glow {
   position: absolute; z-index: -1; top: -140px; left: 50%; transform: translateX(-50%);
   width: min(960px, 100%); height: 560px; pointer-events: none;
@@ -972,3 +972,33 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   .idea-actions .menu:first-child .menu-panel { left: 0; right: auto; }
   .idea-actions .menu-panel { max-width: calc(100vw - 32px); }
 }
+/* ---------- Ambient glow: fills the whole page except the sidebar, and changes colour ---------- */
+@property --glow { syntax: '<color>'; inherits: true; initial-value: #ff6929; }
+.dash-glow { display: none; }
+.ambient {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  transition: --glow 1.6s ease;
+  animation: ambientHue 70s ease-in-out infinite alternate;
+}
+.ambient i { position: absolute; border-radius: 50%; will-change: transform; }
+.ambient .o1 {
+  width: max(640px, 64vw); height: max(640px, 64vw); left: -6vw; top: -30vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 34%, transparent), transparent);
+  animation: ambientDrift1 46s ease-in-out infinite alternate;
+}
+.ambient .o2 {
+  width: max(560px, 58vw); height: max(560px, 58vw); right: -16vw; top: 6vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 52%, #7c3aed) 28%, transparent), transparent);
+  animation: ambientDrift2 58s ease-in-out infinite alternate;
+}
+.ambient .o3 {
+  width: max(600px, 60vw); height: max(600px, 60vw); left: 16vw; bottom: -38vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 58%, #f59e0b) 24%, transparent), transparent);
+  animation: ambientDrift3 64s ease-in-out infinite alternate;
+}
+:root[data-theme="light"] .ambient { opacity: 0.7; }
+@keyframes ambientDrift1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vw, 12vh, 0) scale(1.14); } }
+@keyframes ambientDrift2 { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-10vw, 14vh, 0) scale(0.92); } }
+@keyframes ambientDrift3 { from { transform: translate3d(0, 0, 0) scale(0.95); } to { transform: translate3d(12vw, -10vh, 0) scale(1.12); } }
+@keyframes ambientHue { from { filter: hue-rotate(-16deg); } to { filter: hue-rotate(22deg); } }
+@media (prefers-reduced-motion: reduce) { .ambient, .ambient i { animation: none; } }
