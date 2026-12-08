@@ -5,6 +5,7 @@ import { getProjectProgress } from '@/lib/projects'
 import { createProject } from '../brand-spaces/[id]/projects/actions'
 import { PROJECT_STAGES } from '../brand-spaces/[id]/projects/constants'
 import ProjectCard from '@/components/ProjectCard'
+import { dashSerif } from '@/components/dashboard/dashFont'
 
 export default async function AllProjectsPage() {
   const { user, organizationId } = await getOrCreateCurrentUser()
@@ -17,13 +18,16 @@ export default async function AllProjectsPage() {
   const progress = await getProjectProgress(projects.map((p) => p.id))
 
   return (
-    <div>
-      <div className="topbar-greeting">Projects</div>
-      <div className="topbar-sub" style={{ marginBottom: 20 }}>Every piece of work across your brands and clients, from brief to delivered.</div>
+    <div className={`dash ${dashSerif.variable}`}>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 40px' }}>
+        <h1 className="dash-title">Projects</h1>
+        <p className="dash-sub">Every piece of work across your brands and clients, from brief to delivered.</p>
+      </header>
 
       {brands.length > 0 ? (
-        <form action={createProject} className="card" style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
-          <input name="name" required placeholder="New project, e.g. Brand film" style={{ flex: 1, minWidth: 200 }} />
+        <form action={createProject} className="new-row" style={{ marginBottom: 56 }}>
+          <input name="name" required placeholder="New project, e.g. Brand film" style={{ flex: 1, minWidth: 220 }} />
           <select name="brandSpaceId" defaultValue={brands[0].id}>
             {brands.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
@@ -43,14 +47,17 @@ export default async function AllProjectsPage() {
         const list = projects.filter((p) => p.status === stage.key)
         if (list.length === 0) return null
         return (
-          <div key={stage.key} style={{ marginBottom: 26 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{stage.label} · {list.length}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 }}>
+          <section key={stage.key} className="dash-section">
+            <div className="dash-h">
+              <h2>{stage.label}</h2>
+              <span className="dash-count">{list.length} {list.length === 1 ? 'project' : 'projects'}</span>
+            </div>
+            <div className="proj-grid">
               {list.map((p) => (
-                <ProjectCard key={p.id} project={p} brand={brandById.get(p.brandSpaceId)!} progress={progress.get(p.id) ?? { total: 0, done: 0 }} />
+                <ProjectCard key={p.id} project={p} brand={brandById.get(p.brandSpaceId)!} progress={progress.get(p.id) ?? { total: 0, done: 0 }} showStage={false} />
               ))}
             </div>
-          </div>
+          </section>
         )
       })}
     </div>
