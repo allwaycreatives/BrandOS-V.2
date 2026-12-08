@@ -21,22 +21,18 @@ export default function TaskRow({
   overdue?: boolean
 }) {
   return (
-    <Link
-      href={`/brand-spaces/${brand.id}/tasks`}
-      className="task-row"
-      style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13.5 }}
-    >
-      <BrandDot size={9} color={brand.color} />
-      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
-      <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{STATUS_LABEL[status] ?? status}</span>
-      {dueDate && (
-        <span style={{ fontSize: 11.5, color: overdue ? 'var(--accent-text)' : 'var(--text-secondary)', minWidth: 48, textAlign: 'right' }}>
-          {formatDue(dueDate)}
-        </span>
-      )}
-      <span style={{ fontSize: 11.5, color: 'var(--text-muted)', minWidth: 70, textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {brand.name}
+    <Link href={`/brand-spaces/${brand.id}/tasks`} className="task-row">
+      <span style={{ marginTop: 7, display: 'inline-flex' }}>
+        <BrandDot size={9} color={brand.color} />
       </span>
+      <span className="task-main">
+        <span className="task-title">{title}</span>
+        <span className="task-meta">
+          <span>{brand.name}</span>
+          <span>{STATUS_LABEL[status] ?? status}</span>
+        </span>
+      </span>
+      {dueDate && <span className={`task-due${overdue ? ' overdue' : ''}`}>{formatDue(dueDate)}</span>}
     </Link>
   )
 }

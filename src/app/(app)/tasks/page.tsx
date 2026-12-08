@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { getOrCreateCurrentUser } from '@/lib/auth'
 import { getUserBrands } from '@/lib/brands'
 import TaskRow from '@/components/TaskRow'
+import { dashSerif } from '@/components/dashboard/dashFont'
 
 export default async function MyTasksPage({ searchParams }: { searchParams: { brand?: string } }) {
   const { user, organizationId } = await getOrCreateCurrentUser()
@@ -34,22 +35,20 @@ export default async function MyTasksPage({ searchParams }: { searchParams: { br
   ].filter((g) => g.items.length > 0)
 
   return (
-    <div>
-      <div className="topbar-greeting">My tasks</div>
-      <div className="topbar-sub" style={{ marginBottom: 16 }}>Everything open, across all your brands.</div>
+    <div className={`dash ${dashSerif.variable}`}>
+      <div className="dash-glow" aria-hidden="true" />
+      <header style={{ margin: '12px 0 40px' }}>
+        <h1 className="dash-title">My tasks</h1>
+        <p className="dash-sub">Everything open, across all your brands.</p>
+      </header>
 
       {brands.length > 1 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-          <Link href="/tasks" className="card" style={{ padding: '6px 12px', fontSize: 12.5, borderColor: !active ? 'var(--accent)' : undefined }}>
+        <div className="chips" style={{ marginBottom: 48 }}>
+          <Link href="/tasks" className={`chip chip-link${!active ? ' on' : ''}`}>
             All brands
           </Link>
           {brands.map((b) => (
-            <Link
-              key={b.id}
-              href={`/tasks?brand=${b.id}`}
-              className="card"
-              style={{ padding: '6px 12px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6, borderColor: active?.id === b.id ? 'var(--accent)' : undefined }}
-            >
+            <Link key={b.id} href={`/tasks?brand=${b.id}`} className={`chip chip-link${active?.id === b.id ? ' on' : ''}`}>
               <BrandDot size={8} color={b.color} />
               {b.name}
             </Link>
@@ -64,14 +63,15 @@ export default async function MyTasksPage({ searchParams }: { searchParams: { br
       )}
 
       {groups.map((g) => (
-        <div key={g.label} style={{ marginBottom: 22 }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>
-            {g.label} · {g.items.length}
+        <section key={g.label} className="dash-section">
+          <div className="dash-h">
+            <h2 style={g.overdue ? { color: 'var(--accent-text)' } : undefined}>{g.label}</h2>
+            <span className="dash-count">{g.items.length} {g.items.length === 1 ? 'task' : 'tasks'}</span>
           </div>
           {g.items.map((t) => (
             <TaskRow key={t.id} title={t.title} status={t.status} dueDate={t.dueDate} brand={brandById.get(t.brandSpaceId)!} overdue={g.overdue} />
           ))}
-        </div>
+        </section>
       ))}
     </div>
   )
