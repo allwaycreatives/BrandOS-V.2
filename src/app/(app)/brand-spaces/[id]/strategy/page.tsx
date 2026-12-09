@@ -19,18 +19,26 @@ export default async function StrategyPage({ params }: { params: { id: string } 
   }
 
   return (
-    <div style={{ maxWidth: 720 }}>
-      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+    <div style={{ maxWidth: 760 }}>
+      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
         ← {brandSpace!.name}
       </Link>
-      <div style={{ marginTop: 8, marginBottom: 20 }}>
-        <div className="topbar-greeting">Content strategy</div>
-        <div className="topbar-sub">The decisions that guide what gets made. Posts in the calendar are tagged with these pillars and series.</div>
+      <header style={{ margin: '16px 0 40px' }}>
+        <h1 className="topbar-greeting">Content strategy</h1>
+        <p className="topbar-sub">Decide what you will post about, where, and how often. Your calendar then helps you stay on track.</p>
+      </header>
+
+      <div className="plan-how">
+        <div><strong>Topics</strong><span>Every post in your calendar gets one, so you can see the balance.</span></div>
+        <div><strong>Platforms</strong><span>Set a weekly rhythm and the calendar checks it for you.</span></div>
+        <div><strong>Regular shows</strong><span>Recurring formats give people a reason to come back.</span></div>
       </div>
-      <div style={{ marginBottom: 16 }}>
-        <Link href={`/brand-spaces/${params.id}/import?kind=strategy`} style={{ fontSize: 13, color: 'var(--accent-text)' }}>Fill this in from ChatGPT →</Link>
-      </div>
+
       <StrategyForm brandSpaceId={params.id} initial={parseStrategy(brandSpace!.strategy)} />
+
+      <p style={{ margin: '48px 0 0', fontSize: 14, color: 'var(--text-muted)' }}>
+        Already have a plan in ChatGPT? <Link href={`/brand-spaces/${params.id}/import?kind=strategy`} style={{ color: 'var(--accent-text)' }}>Paste it in here</Link>.
+      </p>
     </div>
   )
 }

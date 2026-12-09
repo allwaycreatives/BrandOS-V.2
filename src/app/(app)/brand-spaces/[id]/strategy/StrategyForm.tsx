@@ -1,138 +1,232 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { saveStrategy } from './actions'
 import { PLATFORMS } from '../campaigns/constants'
 import type { Strategy, Pillar, PlatformRole, Series } from '@/lib/strategy'
 
 const ROLES: { key: PlatformRole['role']; label: string }[] = [
-  { key: 'primary', label: 'Primary' },
-  { key: 'secondary', label: 'Secondary' },
-  { key: 'supporting', label: 'Supporting' },
+  { key: 'primary', label: 'Main platform' },
+  { key: 'secondary', label: 'Second platform' },
+  { key: 'supporting', label: 'Extra' },
 ]
+
+const RHYTHMS: { v: number; label: string }[] = [
+  { v: 7, label: 'Every day' },
+  { v: 5, label: '5 times a week' },
+  { v: 3, label: '3 times a week' },
+  { v: 2, label: 'Twice a week' },
+  { v: 1, label: 'Once a week' },
+  { v: 0.5, label: 'Twice a month' },
+  { v: 0.25, label: 'Once a month' },
+  { v: 0, label: 'No fixed rhythm' },
+]
+
+// Starting points, so nobody faces a blank page. Tap one to add it, then make it yours.
+const TOPIC_IDEAS: [string, string][] = [
+  ['Behind the scenes', 'The process, the people and the mess behind the work.'],
+  ['Tips and how-to', 'Useful things your audience can use today.'],
+  ['Client results', 'Proof: before and afters, wins and kind words.'],
+  ['Our story', 'Who you are and why you do this.'],
+  ['Offers and updates', 'What you sell, new launches and news.'],
+]
+const SERIES_IDEAS: [string, string][] = [
+  ['Monday tips', 'One quick tip people can use this week.'],
+  ['Behind the scenes Friday', 'A look at how the week went.'],
+  ['Client spotlight', 'One client, one result.'],
+]
+
+type Status = 'idle' | 'saving' | 'saved' | 'error'
 
 export default function StrategyForm({ brandSpaceId, initial }: { brandSpaceId: string; initial: Strategy }) {
   const [s, setS] = useState<Strategy>(initial)
-  const [isPending, startTransition] = useTransition()
-  const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null)
+  const [status, setStatus] = useState<Status>('idle')
+  const first = useRef(true)
 
   const upd = <K extends keyof Strategy>(key: K, v: Strategy[K]) => setS((x) => ({ ...x, [key]: v }))
   const setRow = <T,>(key: 'pillars' | 'platforms' | 'series', i: number, patch: Partial<T>) =>
     setS((x) => ({ ...x, [key]: (x[key] as unknown as T[]).map((r, idx) => (idx === i ? { ...r, ...patch } : r)) }))
   const removeRow = (key: 'pillars' | 'platforms' | 'series', i: number) => setS((x) => ({ ...x, [key]: (x[key] as unknown[]).filter((_, idx) => idx !== i) } as Strategy))
 
-  function save() {
-    setMsg(null)
-    startTransition(async () => {
-      try {
-        const res = await saveStrategy(brandSpaceId, s)
-        setMsg(res.ok ? { text: 'Saved.', bad: false } : { text: res.error || 'Could not save.', bad: true })
-      } catch {
-        setMsg({ text: 'Could not save. Please try again.', bad: true })
-      }
-    })
+  // Everything saves by itself a moment after you stop typing.
+  async function save(data: Strategy) {
+    setStatus('saving')
+    try {
+      const res = await saveStrategy(brandSpaceId, data)
+      setStatus(res.ok ? 'saved' : 'error')
+    } catch {
+      setStatus('error')
+    }
   }
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    setStatus('saving')
+    const t = setTimeout(() => save(s), 900)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s])
+  useEffect(() => {
+    if (status !== 'saved') return
+    const t = setTimeout(() => setStatus('idle'), 2400)
+    return () => clearTimeout(t)
+  }, [status])
 
-  const label = (t: string, hint?: string) => (
-    <div style={{ marginBottom: 6 }}>
-      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t}</div>
-      {hint && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{hint}</div>}
-    </div>
+  const addPillar = (name = '', line = '') => upd('pillars', [...s.pillars, { name, line, core: s.pillars.length === 0 }])
+  const addPlatform = (name?: string) => {
+    const pick = name || PLATFORMS.find((n) => !s.platforms.some((p) => p.name === n)) || PLATFORMS[0]
+    const isFirst = s.platforms.length === 0
+    upd('platforms', [...s.platforms, { name: pick, role: isFirst ? 'primary' : 'supporting', perWeek: isFirst ? 3 : 1, expression: '' }])
+  }
+  const addSeries = (name = '', line = '') => upd('series', [...s.series, { name, pillar: '', line }])
+
+  const xBtn = (onClick: () => void, what: string) => (
+    <button type="button" onClick={onClick} aria-label={`Remove ${what}`} className="plan-x">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+    </button>
   )
-  const heading = (t: string, hint: string) => (
-    <div style={{ marginBottom: 10 }}>
-      <div style={{ fontWeight: 600 }}>{t}</div>
-      <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{hint}</div>
-    </div>
+  const step = (n: number, title: string, why: string, done: boolean, children: React.ReactNode) => (
+    <section className="plan-step">
+      <div className="plan-head">
+        <span className={`plan-num${done ? ' done' : ''}`}>{done ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg> : n}</span>
+        <div>
+          <h2 className="plan-title">{title}</h2>
+          <p className="plan-why">{why}</p>
+        </div>
+      </div>
+      <div className="plan-body">{children}</div>
+    </section>
   )
-  const addBtn = (text: string, onClick: () => void) => (
-    <button type="button" onClick={onClick} style={{ fontSize: 12.5 }}>{text}</button>
-  )
-  const rowBox: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }
-  const xBtn = (onClick: () => void) => (
-    <button type="button" onClick={onClick} aria-label="Remove" style={{ fontSize: 12, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>Remove</button>
-  )
+
+  const topicsLeft = TOPIC_IDEAS.filter(([n]) => !s.pillars.some((p) => p.name.trim().toLowerCase() === n.toLowerCase()))
+  const platformsLeft = PLATFORMS.filter((n) => !s.platforms.some((p) => p.name === n))
+  const seriesLeft = SERIES_IDEAS.filter(([n]) => !s.series.some((p) => p.name.trim().toLowerCase() === n.toLowerCase()))
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="card">
-        {heading('Mission and season', 'Why this brand makes content, and the story of the current season.')}
-        {label('Mission', 'One or two sentences.')}
-        <textarea rows={2} value={s.mission} onChange={(e) => upd('mission', e.target.value)} style={{ width: '100%', marginBottom: 12 }} />
-        {label('Season name', 'For example: Starting From Where I Am')}
-        <input value={s.seasonName} onChange={(e) => upd('seasonName', e.target.value)} style={{ width: '100%', marginBottom: 12 }} />
-        {label('Season story')}
-        <textarea rows={4} value={s.seasonStory} onChange={(e) => upd('seasonStory', e.target.value)} style={{ width: '100%' }} />
-      </div>
-
-      <div className="card">
-        {heading('Content pillars', 'The few themes everything should fit under. Mark the core one; the rest support it.')}
-        {s.pillars.map((p, i) => (
-          <div key={i} style={{ marginBottom: 12 }}>
-            <div style={rowBox}>
-              <input value={p.name} onChange={(e) => setRow<Pillar>('pillars', i, { name: e.target.value })} placeholder="Pillar name" style={{ flex: '1 1 200px' }} />
-              <label style={{ fontSize: 12.5, display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input type="checkbox" checked={p.core} onChange={(e) => setRow<Pillar>('pillars', i, { core: e.target.checked })} /> Core pillar
-              </label>
-              {xBtn(() => removeRow('pillars', i))}
+    <div>
+      {step(1, 'What will you post about?', 'Pick 3 to 5 topics. Every post you plan gets one as a tag, so you can see at a glance if you are covering what matters.', s.pillars.some((p) => p.name.trim()), (
+        <>
+          {s.pillars.map((p, i) => (
+            <div key={i} className="plan-row">
+              <div className="plan-main">
+                <input value={p.name} onChange={(e) => setRow<Pillar>('pillars', i, { name: e.target.value })} placeholder="Topic, e.g. Behind the scenes" aria-label="Topic" />
+                <input className="plan-sub" value={p.line} onChange={(e) => setRow<Pillar>('pillars', i, { line: e.target.value })} placeholder="What it covers (optional)" aria-label="What this topic covers" />
+              </div>
+              <button type="button" className={`plan-flag${p.core ? ' on' : ''}`} onClick={() => setRow<Pillar>('pillars', i, { core: !p.core })} title="Your most important topic">
+                {p.core ? 'Main focus' : 'Make main focus'}
+              </button>
+              {xBtn(() => removeRow('pillars', i), 'topic')}
             </div>
-            <input value={p.line} onChange={(e) => setRow<Pillar>('pillars', i, { line: e.target.value })} placeholder="In one line: what this pillar covers" style={{ width: '100%' }} />
-          </div>
-        ))}
-        {s.pillars.length < 12 && addBtn('Add a pillar', () => upd('pillars', [...s.pillars, { name: '', line: '', core: s.pillars.length === 0 }]))}
-      </div>
-
-      <div className="card">
-        {heading('Platforms', 'What each platform is for, and how often to post there. Targets drive the weekly check on the calendar.')}
-        {s.platforms.map((p, i) => (
-          <div key={i} style={{ marginBottom: 12 }}>
-            <div style={rowBox}>
-              <select value={p.name} onChange={(e) => setRow<PlatformRole>('platforms', i, { name: e.target.value })} aria-label="Platform">
-                {Array.from(new Set([...PLATFORMS, p.name].filter(Boolean))).map((n) => (
-                  <option key={n}>{n}</option>
+          ))}
+          {topicsLeft.length > 0 && s.pillars.length < 12 && (
+            <div className="plan-ideas">
+              <span className="plan-ideas-label">{s.pillars.length === 0 ? 'Not sure? Tap one to start:' : 'More ideas:'}</span>
+              <div className="chips">
+                {topicsLeft.map(([n, l]) => (
+                  <button key={n} type="button" className="chip chip-link" onClick={() => addPillar(n, l)}>+ {n}</button>
                 ))}
-              </select>
-              <select value={p.role} onChange={(e) => setRow<PlatformRole>('platforms', i, { role: e.target.value as PlatformRole['role'] })} aria-label="Role">
-                {ROLES.map((r) => (
-                  <option key={r.key} value={r.key}>{r.label}</option>
-                ))}
-              </select>
-              <label style={{ fontSize: 12.5, display: 'flex', gap: 6, alignItems: 'center' }}>
-                Posts per week
-                <input type="number" min={0} max={50} step={0.25} value={p.perWeek} onChange={(e) => setRow<PlatformRole>('platforms', i, { perWeek: Number(e.target.value) || 0 })} style={{ width: 70 }} />
-              </label>
-              {xBtn(() => removeRow('platforms', i))}
+              </div>
             </div>
-            <input value={p.expression} onChange={(e) => setRow<PlatformRole>('platforms', i, { expression: e.target.value })} placeholder="The platform's angle, for example: Come watch the journey" style={{ width: '100%' }} />
-          </div>
-        ))}
-        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 8 }}>Twice a month is 0.5 per week.</div>
-        {s.platforms.length < 12 && addBtn('Add a platform', () => upd('platforms', [...s.platforms, { name: PLATFORMS.find((n) => !s.platforms.some((p) => p.name === n)) || PLATFORMS[0], role: s.platforms.length === 0 ? 'primary' : 'supporting', perWeek: 1, expression: '' }]))}
-      </div>
+          )}
+          {s.pillars.length < 12 && <button type="button" className="plan-add" onClick={() => addPillar()}>+ Add your own topic</button>}
+        </>
+      ))}
 
-      <div className="card">
-        {heading('Series', 'Named, repeatable formats. Each belongs to a pillar.')}
-        {s.series.map((p, i) => (
-          <div key={i} style={{ marginBottom: 12 }}>
-            <div style={rowBox}>
-              <input value={p.name} onChange={(e) => setRow<Series>('series', i, { name: e.target.value })} placeholder="Series name" style={{ flex: '1 1 200px' }} />
-              <select value={p.pillar} onChange={(e) => setRow<Series>('series', i, { pillar: e.target.value })} aria-label="Pillar">
-                <option value="">No pillar</option>
-                {s.pillars.filter((x) => x.name.trim()).map((x) => (
-                  <option key={x.name} value={x.name}>{x.name}</option>
-                ))}
-              </select>
-              {xBtn(() => removeRow('series', i))}
+      {step(2, 'Where, and how often?', 'Choose your platforms and a weekly rhythm. Your calendar will show how you are doing against it, like "Instagram: 2 of 3 this week".', s.platforms.length > 0, (
+        <>
+          {s.platforms.map((p, i) => (
+            <div key={i} className="plan-row">
+              <div className="plan-main">
+                <div className="plan-inline">
+                  <select value={p.name} onChange={(e) => setRow<PlatformRole>('platforms', i, { name: e.target.value })} aria-label="Platform">
+                    {Array.from(new Set([...PLATFORMS, p.name].filter(Boolean))).map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                  <select value={String(p.perWeek)} onChange={(e) => setRow<PlatformRole>('platforms', i, { perWeek: Number(e.target.value) })} aria-label="How often">
+                    {RHYTHMS.some((r) => r.v === p.perWeek) ? null : <option value={String(p.perWeek)}>{p.perWeek} a week</option>}
+                    {RHYTHMS.map((r) => (
+                      <option key={r.v} value={String(r.v)}>{r.label}</option>
+                    ))}
+                  </select>
+                  <select value={p.role} onChange={(e) => setRow<PlatformRole>('platforms', i, { role: e.target.value as PlatformRole['role'] })} aria-label="How important">
+                    {ROLES.map((r) => (
+                      <option key={r.key} value={r.key}>{r.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <input className="plan-sub" value={p.expression} onChange={(e) => setRow<PlatformRole>('platforms', i, { expression: e.target.value })} placeholder="What this platform is for (optional), e.g. Come watch the journey" aria-label="What this platform is for" />
+              </div>
+              {xBtn(() => removeRow('platforms', i), 'platform')}
             </div>
-            <input value={p.line} onChange={(e) => setRow<Series>('series', i, { line: e.target.value })} placeholder="What a post in this series is" style={{ width: '100%' }} />
-          </div>
-        ))}
-        {s.series.length < 40 && addBtn('Add a series', () => upd('series', [...s.series, { name: '', pillar: '', line: '' }]))}
-      </div>
+          ))}
+          {platformsLeft.length > 0 && s.platforms.length < 12 && (
+            <div className="plan-ideas">
+              <span className="plan-ideas-label">{s.platforms.length === 0 ? 'Where do you show up? Tap to add:' : 'Add another:'}</span>
+              <div className="chips">
+                {platformsLeft.map((n) => (
+                  <button key={n} type="button" className="chip chip-link" onClick={() => addPlatform(n)}>+ {n}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      ))}
 
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <button className="primary" type="button" onClick={save} disabled={isPending}>{isPending ? 'Saving...' : 'Save strategy'}</button>
-        {msg && <span style={{ fontSize: 12.5, color: msg.bad ? 'var(--accent-text)' : 'var(--text-secondary)' }}>{msg.text}</span>}
+      {step(3, 'Any regular shows?', 'Optional. A recurring format, like "Monday tips", gives people a reason to come back, and makes planning faster because you already know what the post is.', s.series.some((x) => x.name.trim()), (
+        <>
+          {s.series.map((p, i) => (
+            <div key={i} className="plan-row">
+              <div className="plan-main">
+                <div className="plan-inline">
+                  <input value={p.name} onChange={(e) => setRow<Series>('series', i, { name: e.target.value })} placeholder="Name, e.g. Monday tips" aria-label="Series name" style={{ flex: '1 1 200px' }} />
+                  <select value={p.pillar} onChange={(e) => setRow<Series>('series', i, { pillar: e.target.value })} aria-label="Which topic it belongs to">
+                    <option value="">Any topic</option>
+                    {s.pillars.filter((x) => x.name.trim()).map((x) => (
+                      <option key={x.name} value={x.name}>{x.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <input className="plan-sub" value={p.line} onChange={(e) => setRow<Series>('series', i, { line: e.target.value })} placeholder="What a post in this series is" aria-label="What a post in this series is" />
+              </div>
+              {xBtn(() => removeRow('series', i), 'series')}
+            </div>
+          ))}
+          {seriesLeft.length > 0 && s.series.length < 40 && (
+            <div className="plan-ideas">
+              <span className="plan-ideas-label">{s.series.length === 0 ? 'Ideas to start with:' : 'More ideas:'}</span>
+              <div className="chips">
+                {seriesLeft.map(([n, l]) => (
+                  <button key={n} type="button" className="chip chip-link" onClick={() => addSeries(n, l)}>+ {n}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {s.series.length < 40 && <button type="button" className="plan-add" onClick={() => addSeries()}>+ Add your own</button>}
+        </>
+      ))}
+
+      <details className="plan-more" open={!!(s.mission || s.seasonName || s.seasonStory)}>
+        <summary>Optional: your bigger story</summary>
+        <p className="plan-why" style={{ margin: '10px 0 18px' }}>A place to keep your &quot;why&quot; and what you are focused on right now.</p>
+        <label className="plan-label">Why does this brand make content?</label>
+        <textarea rows={2} value={s.mission} onChange={(e) => upd('mission', e.target.value)} placeholder="One or two sentences" />
+        <label className="plan-label">What is this season about?</label>
+        <input value={s.seasonName} onChange={(e) => upd('seasonName', e.target.value)} placeholder="A name for it, e.g. Starting from where I am" />
+        <textarea rows={3} value={s.seasonStory} onChange={(e) => upd('seasonStory', e.target.value)} placeholder="The story of this season (optional)" style={{ marginTop: 10 }} />
+      </details>
+
+      <div className={`plan-status${status !== 'idle' ? ' show' : ''}${status === 'error' ? ' bad' : ''}`} role="status" aria-live="polite">
+        {status === 'saving' && 'Saving...'}
+        {status === 'saved' && 'Saved'}
+        {status === 'error' && (
+          <>
+            Could not save.{' '}
+            <button type="button" className="link-btn" onClick={() => save(s)}>Try again</button>
+          </>
+        )}
       </div>
     </div>
   )
