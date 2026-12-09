@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const WARM_KEY = 'brandos-warm-v3-at'
-const WARM_EVERY_MS = 10 * 60 * 1000
+// The offline copy is refreshed at most twice a day, quietly, and not on data saver or very slow connections.
+const WARM_EVERY_MS = 12 * 60 * 60 * 1000
 const ROOTS = ['/dashboard', '/projects', '/tasks', '/campaigns', '/calendar', '/ideas', '/brand-spaces', '/templates']
 const PUBLIC_PREFIXES = ['/sign-in', '/sign-up', '/discovery', '/share', '/review', '/brief', '/invite', '/gallery']
 
@@ -21,6 +22,7 @@ export default function ServiceWorkerRegister() {
   const [ready, setReady] = useState('')
   const [saving, setSaving] = useState('')
   const [warmFail, setWarmFail] = useState('')
+  const quiet = useRef(false) // after the very first save, refreshing happens silently
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
@@ -30,15 +32,20 @@ export default function ServiceWorkerRegister() {
     navigator.serviceWorker.register('/sw.js').catch(() => {})
 
     const onMessage = (e: MessageEvent) => {
-      if (e.data?.type === 'warm-progress') setSaving(`Saving for offline use… ${e.data.pages} page${e.data.pages === 1 ? '' : 's'}`)
+      if (e.data?.type === 'warm-progress' && !quiet.current) setSaving(`Saving for offline use… ${e.data.pages} page${e.data.pages === 1 ? '' : 's'}`)
       if (e.data?.type === 'warmed') {
         setSaving('')
         if (e.data.pages > 0) {
           // only now is it safe to say the pages are saved
           try { localStorage.setItem(WARM_KEY, String(Date.now())) } catch {}
           setWarmFail('')
-          setReady(`Saved for offline use (${e.data.pages} pages)`)
-          setTimeout(() => setReady(''), 10000)
+          if (!quiet.current) {
+            setReady(`Ready for offline use (${e.data.pages} pages)`)
+            setTimeout(() => setReady(''), 8000)
+          }
+        } else if (quiet.current) {
+          // a quiet refresh that found nothing (for example signed out): try again in about an hour, not on every page
+          try { localStorage.setItem(WARM_KEY, String(Date.now() - WARM_EVERY_MS + 60 * 60 * 1000)) } catch {}
         } else {
           setWarmFail(`Couldn't save for offline use${e.data.why?.length ? ` — ${e.data.why[0]}` : ''}`)
         }
@@ -69,14 +76,17 @@ export default function ServiceWorkerRegister() {
       let last = 0
       try { last = Number(localStorage.getItem(WARM_KEY) || 0) } catch {}
       if (Date.now() - last < WARM_EVERY_MS) return
+      const conn = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+      if (conn?.saveData || /(^|-)2g$/.test(conn?.effectiveType || '')) return
+      quiet.current = last > 0 // only the very first save is announced
       const links = Array.from(document.querySelectorAll('a[href^="/"]'))
         .map((a) => (a as HTMLAnchorElement).getAttribute('href') || '')
         .map((h) => h.split('#')[0].split('?')[0])
       const urls = Array.from(new Set([location.pathname, ...ROOTS, ...links]))
-      setSaving('Saving for offline use…')
+      if (!quiet.current) setSaving('Saving for offline use…')
       post({ type: 'warm', urls })
-      // if nothing comes back, say so instead of staying silent
-      setTimeout(() => setSaving((cur) => { if (cur) setWarmFail('Offline saving did not finish'); return '' }), 120000)
+      // if nothing comes back, say so instead of staying silent (only the first time)
+      setTimeout(() => setSaving((cur) => { if (cur && !quiet.current) setWarmFail('Offline saving did not finish'); return '' }), 120000)
     }
 
     window.addEventListener('online', goOnline)
@@ -84,7 +94,12 @@ export default function ServiceWorkerRegister() {
     post({ type: 'status' })
     if (navigator.onLine) {
       sync()
-      const t = setTimeout(warm, 2000)
+      // wait until the app has settled and the device is idle, so the first screen is never slowed down
+      const t = setTimeout(() => {
+        const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+        if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 20000 })
+        else warm()
+      }, 4000)
       return () => {
         clearTimeout(t); clearTimeout(timer)
         window.removeEventListener('online', goOnline)

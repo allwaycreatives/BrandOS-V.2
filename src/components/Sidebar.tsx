@@ -216,11 +216,11 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
 
       <div className="sidebar-footer" style={{ justifyContent: collapsed ? 'center' : 'flex-start' }}>
         {collapsed ? (
-          <img src="/aw-logo.png" alt="All Way Creatives" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.8 }} />
+          <img src="/aw-mark.png" alt="All Way Creatives" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.8 }} />
         ) : (
           <div className="sidebar-sign">
             <span className="sidebar-made">
-              <img src="/aw-logo.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.85 }} />
+              <img src="/aw-mark.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain', opacity: 0.85 }} />
               <span style={{ whiteSpace: "nowrap" }}>by <em>All Way Creatives</em></span>
             </span>
             <span className="sidebar-legal">

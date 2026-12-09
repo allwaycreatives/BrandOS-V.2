@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC).then(async (c) => {
       await c.add(OFFLINE_URL)
-      await Promise.all(['/manifest.json', '/aw-logo.png', '/icon.png', '/icon-192.png', '/icon-512.png', '/brand/full-onDark.png', '/brand/full-onLight.png', '/brand/icon-onDark.png', '/brand/icon-onLight.png', '/brand/icon-b.png', '/brand/icon-c-onDark.png', '/brand/icon-c-onLight.png', '/brand/full-b.png', '/brand/full-c-onDark.png', '/brand/full-c-onLight.png'].map((u) => c.add(u).catch(() => {})))
+      await Promise.all(['/manifest.json', '/aw-logo.png', '/aw-mark.png', '/icon.png', '/icon-192.png', '/icon-512.png', '/brand/full-onDark.png', '/brand/full-onLight.png', '/brand/icon-onDark.png', '/brand/icon-onLight.png', '/brand/icon-b.png', '/brand/icon-c-onDark.png', '/brand/icon-c-onLight.png', '/brand/full-b.png', '/brand/full-c-onDark.png', '/brand/full-c-onLight.png'].map((u) => c.add(u).catch(() => {})))
     }).then(() => self.skipWaiting())
   )
 })
@@ -223,6 +223,11 @@ async function replay() {
 
 /* ---------- pre-loading pages so they open offline ---------- */
 const SKIP = /^\/(api|sign-in|sign-up|share|invite|review|brief|discovery|gallery)(\/|$)|\/(delete|import)(\/|$)/
+// Keep the offline copy light: a limited set of pages, never a crawl, and nothing that was saved recently.
+const WARM_MAX_PAGES = 30
+const WARM_FRESH_MS = 12 * 60 * 60 * 1000
+const WARM_DEPTH = 0 // 0 = only the pages we are told about, never links found inside them
+const WARM_MAX_IMAGES = 30
 async function warm(urls) {
   const c = await caches.open(PAGES)
   const seen = new Set()
@@ -232,13 +237,17 @@ async function warm(urls) {
   const assets = new Set()
   const why = []
   const say = async (m) => (await self.clients.matchAll({ includeUncontrolled: true })).forEach((cl) => cl.postMessage(m))
-  while (queue.length && done < 70) {
-    const batch = queue.splice(0, 4)
+  while (queue.length && done < WARM_MAX_PAGES) {
+    const batch = queue.splice(0, 2)
     await Promise.all(batch.map(async ({ u, d }) => {
       const url = new URL(u, self.location.origin)
       if (!isSameOrigin(url) || SKIP.test(url.pathname) || seen.has(url.pathname)) return
       seen.add(url.pathname)
       try {
+        // already saved in the last 12 hours? Then there is nothing to download.
+        const hit = await c.match(url.href)
+        const saved = hit && Date.parse(hit.headers.get('date') || '')
+        if (hit && saved && Date.now() - saved < WARM_FRESH_MS) { done++; return }
         const res = await fetch(url.href, { credentials: 'include', headers: { Accept: 'text/html' } })
         if (!res.ok || res.redirected || !(res.headers.get('content-type') || '').includes('text/html')) {
           if (why.length < 4) why.push(url.pathname + ': ' + (res.redirected ? 'redirected to ' + new URL(res.url).pathname : res.status + ' ' + (res.headers.get('content-type') || '').split(';')[0]))
@@ -247,7 +256,7 @@ async function warm(urls) {
         const html = await res.clone().text()
         await c.put(url.href, res)
         done++
-        if (d < 3) {
+        if (d < WARM_DEPTH) {
           const re = /href="(\/[^"#?]*)"/g
           let m
           while ((m = re.exec(html))) if (!seen.has(m[1]) && !SKIP.test(m[1]) && !m[1].startsWith('/_next') && !/\.[a-z0-9]{2,5}$/i.test(m[1])) queue.push({ u: m[1], d: d + 1 })
@@ -260,10 +269,11 @@ async function warm(urls) {
         while ((cm = cre.exec(html))) assets.add(cm[1])
         const ire = /(https:\/\/[a-z0-9.-]+blob\.vercel-storage\.com\/[^"'\s\\)<]+)/g
         let im
-        while ((im = ire.exec(html)) && images.size < 80) images.add(im[1].replace(/&amp;/g, '&'))
+        while ((im = ire.exec(html)) && images.size < WARM_MAX_IMAGES) images.add(im[1].replace(/&amp;/g, '&'))
       } catch (e) { if (why.length < 4) why.push(url.pathname + ': ' + (e && e.message)) }
     }))
     await say({ type: 'warm-progress', pages: done })
+    await new Promise((r) => setTimeout(r, 120)) // a short breather between small batches
   }
   const sc = await caches.open(STATIC)
   const list = Array.from(assets)

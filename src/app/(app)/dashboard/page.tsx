@@ -22,66 +22,69 @@ export default async function HomePage() {
   const brands = await getUserBrands(user.id, organizationId)
   const workBrands = brands.filter((b) => b.role !== 'client')
   const isClientOnly = brands.length > 0 && workBrands.length === 0
-  // The name comes straight from the person's account, so it is always the one they signed up with (and updates if they change it).
-  const clerkUser = await currentUser().catch(() => null)
-  const rawFirst = clerkUser?.firstName?.trim() || user.name?.split(' ')[0]
-  const firstName = rawFirst ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1) : undefined
-
   const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
 
-  const dueSoon = workBrands.length
-    ? await db.task
-        .findMany({
-          where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' }, dueDate: { not: null, lte: weekAhead } },
-          orderBy: { dueDate: 'asc' },
-          take: 6,
-        })
-        .catch(() => [])
-    : []
+  // Everything below only needs the list of brands, so we ask for it all at the same time instead of one after another.
+  const [clerkUser, dueSoon, openCounts, activeCampaigns, activeProjects, reviewItems, waitingOnYou] = await Promise.all([
+    // The name comes straight from the person's account, so it is always the one they signed up with (and updates if they change it).
+    currentUser().catch(() => null),
+    workBrands.length
+      ? db.task
+          .findMany({
+            where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' }, dueDate: { not: null, lte: weekAhead } },
+            orderBy: { dueDate: 'asc' },
+            take: 6,
+          })
+          .catch(() => [])
+      : [],
+    workBrands.length
+      ? db.task
+          .groupBy({ by: ['brandSpaceId'], where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' } }, _count: { _all: true } })
+          .catch(() => [])
+      : [],
+    workBrands.length
+      ? db.campaign
+          .findMany({ where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' } }, orderBy: { createdAt: 'desc' }, take: 4 })
+          .catch(() => [])
+      : [],
+    workBrands.length
+      ? db.project
+          .findMany({ where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'delivered' } }, orderBy: { createdAt: 'desc' }, take: 4 })
+          .catch(() => [])
+      : [],
+    workBrands.length
+      ? db.deliverable
+          .findMany({
+            where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { in: ['in_review', 'changes_requested'] } },
+            orderBy: { updatedAt: 'desc' },
+            take: 6,
+          })
+          .catch(() => [])
+      : [],
+    // For clients: the work waiting on them, one tap from the review page.
+    isClientOnly
+      ? db.deliverable
+          .findMany({
+            where: { brandSpaceId: { in: brands.map((b) => b.id) }, status: 'in_review', reviewToken: { not: null } },
+            orderBy: { updatedAt: 'desc' },
+            take: 10,
+            select: { id: true, title: true, version: true, reviewToken: true, brandSpaceId: true },
+          })
+          .catch(() => [])
+      : [],
+  ])
+  const [campaignProgress, projectProgress] = await Promise.all([
+    getCampaignProgress(activeCampaigns.map((c) => c.id)),
+    getProjectProgress(activeProjects.map((p) => p.id)),
+  ])
+  const rawFirst = clerkUser?.firstName?.trim() || user.name?.split(' ')[0]
+  const firstName = rawFirst ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1) : undefined
 
-  const openCounts = workBrands.length
-    ? await db.task
-        .groupBy({ by: ['brandSpaceId'], where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' } }, _count: { _all: true } })
-        .catch(() => [])
-    : []
-  const activeCampaigns = workBrands.length
-    ? await db.campaign
-        .findMany({ where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' } }, orderBy: { createdAt: 'desc' }, take: 4 })
-        .catch(() => [])
-    : []
-  const campaignProgress = await getCampaignProgress(activeCampaigns.map((c) => c.id))
-  const activeProjects = workBrands.length
-    ? await db.project
-        .findMany({ where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'delivered' } }, orderBy: { createdAt: 'desc' }, take: 4 })
-        .catch(() => [])
-    : []
-  const projectProgress = await getProjectProgress(activeProjects.map((p) => p.id))
-  const reviewItems = workBrands.length
-    ? await db.deliverable
-        .findMany({
-          where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { in: ['in_review', 'changes_requested'] } },
-          orderBy: { updatedAt: 'desc' },
-          take: 6,
-        })
-        .catch(() => [])
-    : []
   const openByBrand = new Map(openCounts.map((c) => [c.brandSpaceId, c._count._all]))
   const brandById = new Map(brands.map((b) => [b.id, b]))
   const totalOpen = openCounts.reduce((n, c) => n + c._count._all, 0)
-
-  // For clients: the work waiting on them, one tap from the review page.
-  const waitingOnYou = isClientOnly
-    ? await db.deliverable
-        .findMany({
-          where: { brandSpaceId: { in: brands.map((b) => b.id) }, status: 'in_review', reviewToken: { not: null } },
-          orderBy: { updatedAt: 'desc' },
-          take: 10,
-          select: { id: true, title: true, version: true, reviewToken: true, brandSpaceId: true },
-        })
-        .catch(() => [])
-    : []
 
   const sub = isClientOnly
     ? waitingOnYou.length > 0
