@@ -244,15 +244,19 @@ a {
 }
 
 .topbar-greeting {
-  font-size: 22px;
-  font-weight: 600;
-  font-family: var(--font-poppins), var(--font-inter), sans-serif;
+  font-family: var(--font-serif-dash), Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: clamp(34px, 4.6vw, 50px);
+  line-height: 1.06;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
 }
 
 .topbar-sub {
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--text-secondary);
-  margin-top: 2px;
+  margin-top: 10px;
 }
 
 .badge {
@@ -489,7 +493,6 @@ a.card:hover {
 
   .topbar { padding: calc(12px + env(safe-area-inset-top)) 12px 0 62px; min-height: 54px; }
   .page-content { padding: 16px 16px 40px; }
-  .topbar-greeting { font-size: 20px; }
 
   /* Easier to tap, and no zoom-in when typing on iPhone */
   input, textarea, select { font-size: 16px; }
@@ -842,8 +845,8 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
 .team-grid .card { background: transparent; border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
 .team-grid a.card:hover { background: var(--bg-card); transform: none; }
-.team-grid button.primary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: none; }
-.team-grid button.primary:hover:not(:disabled) { background: transparent; border-color: var(--accent); }
+.team-grid button.primary, .ghost-primary button.primary { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); box-shadow: none; }
+.team-grid button.primary:hover:not(:disabled), .ghost-primary button.primary:hover:not(:disabled) { background: transparent; border-color: var(--accent); }
 
 .qa { padding: 28px 0; border-top: 1px solid var(--border); }
 .qa:first-child { border-top: none; padding-top: 0; }
@@ -955,7 +958,7 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; min-width: 270px; padding: 6px;
   background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
 }
-.menu-panel.right { left: auto; right: 0; min-width: 170px; }
+.menu-panel.right { left: auto; right: 0; min-width: 230px; }
 .menu-panel button {
   display: block; width: 100%; min-height: 42px; padding: 10px 12px; text-align: left; border: none; border-radius: 9px;
   background: transparent; box-shadow: none; font-size: 14.5px; color: var(--text-primary);
@@ -1002,3 +1005,19 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 @keyframes ambientDrift3 { from { transform: translate3d(0, 0, 0) scale(0.95); } to { transform: translate3d(12vw, -10vh, 0) scale(1.12); } }
 @keyframes ambientHue { from { filter: hue-rotate(-16deg); } to { filter: hue-rotate(22deg); } }
 @media (prefers-reduced-motion: reduce) { .ambient, .ambient i { animation: none; } }
+
+
+/* ---------- People ---------- */
+.person-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--border); }
+.person-main { flex: 1; min-width: 0; }
+.person-name { font-size: 15.5px; font-weight: 500; overflow-wrap: anywhere; }
+.person-sub { margin-top: 2px; font-size: 13.5px; color: var(--text-muted); overflow-wrap: anywhere; }
+.person-role { font-size: 14px; color: var(--text-secondary); text-align: right; }
+.link-btn { min-height: 0; padding: 6px 12px; border: none; border-radius: 8px; background: transparent; box-shadow: none; font-size: 14px; color: var(--text-secondary); }
+.link-btn:hover { color: var(--text-primary); background: var(--hover-bg); }
+.role-list > div { display: flex; gap: 20px; padding: 14px 0; border-top: 1px solid var(--border); font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
+.role-list strong { flex: 0 0 120px; color: var(--text-primary); font-weight: 500; }
+@media (max-width: 640px) { .role-list > div { flex-direction: column; gap: 2px; } .role-list strong { flex-basis: auto; } }
+
+/* pages with a narrower fixed width sit in the middle, like the redesigned ones */
+.page-content > div { margin-left: auto; margin-right: auto; }

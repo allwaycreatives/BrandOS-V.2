@@ -4,9 +4,7 @@ import { db } from '@/lib/db'
 import { assertBrandSpaceAccess } from '@/lib/auth'
 import { setCanInvite, setMemberRole, removeMember, revokeInvite } from './actions'
 import InviteLink from '../InviteLink'
-
-const SERIF = "Georgia, 'Times New Roman', serif"
-const small: React.CSSProperties = { padding: '3px 10px', fontSize: 12 }
+import Menu from '@/components/Menu'
 
 export default async function PeoplePage({ params }: { params: { id: string } }) {
   const access = await assertBrandSpaceAccess(params.id)
@@ -18,77 +16,83 @@ export default async function PeoplePage({ params }: { params: { id: string } })
     .findMany({ where: { brandSpaceId: params.id, revokedAt: null }, orderBy: { createdAt: 'desc' } })
     .catch(() => [])
 
+  const when = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
   return (
-    <div>
-      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+    <div style={{ maxWidth: 760, margin: '0 auto' }}>
+      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
         ← {brandSpace.name}
       </Link>
-      <div style={{ marginTop: 8, marginBottom: 22 }}>
-        <div className="topbar-greeting">People &amp; permissions</div>
-        <div className="topbar-sub">Who can open {brandSpace.name}, and who is allowed to invite others.</div>
-      </div>
+      <header style={{ margin: '16px 0 48px' }}>
+        <h1 className="topbar-greeting">People &amp; permissions</h1>
+        <p className="topbar-sub">Who can open {brandSpace.name}, and who is allowed to invite others.</p>
+      </header>
 
-      <div className="card" style={{ marginBottom: 24, maxWidth: 420 }}>
-        <div style={{ fontWeight: 600, marginBottom: 10 }}>Invite someone</div>
-        <InviteLink brandSpaceId={params.id} />
-      </div>
-
-      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Access</div>
-      <div style={{ marginBottom: 28 }}>
-        <div style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13.5, display: 'flex', gap: 10 }}>
-          <span style={{ flex: 1 }}>You</span>
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Owner · full control</span>
+      <section className="dash-section">
+        <div className="dash-h"><h2>Invite someone</h2></div>
+        <div className="ghost-primary" style={{ maxWidth: 440 }}>
+          <InviteLink brandSpaceId={params.id} />
         </div>
-        {members.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '10px 0' }}>No one else has access yet.</div>}
+      </section>
+
+      <section className="dash-section">
+        <div className="dash-h"><h2>Access</h2><span className="dash-count">{members.length + 1} {members.length + 1 === 1 ? 'person' : 'people'}</span></div>
+        <div className="person-row">
+          <div className="person-main"><div className="person-name">You</div></div>
+          <span className="person-role">Owner, full control</span>
+        </div>
+        {members.length === 0 && <div className="person-row"><span style={{ fontSize: 15, color: 'var(--text-muted)' }}>No one else has access yet.</span></div>}
         {members.map((m) => {
           const isClient = m.role === 'client'
           return (
-            <div key={m.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: 160 }}>
-                <div>{m.user.name || m.user.email}</div>
-                {m.user.name && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{m.user.email}</div>}
+            <div key={m.id} className="person-row">
+              <div className="person-main">
+                <div className="person-name">{m.user.name || m.user.email}</div>
+                {m.user.name && <div className="person-sub">{m.user.email}</div>}
               </div>
-              <span style={{ fontSize: 12, color: 'var(--text-secondary)', minWidth: 90 }}>{isClient ? 'Client' : 'Team member'}</span>
-              {!isClient && (
-                <form action={setCanInvite.bind(null, params.id, m.userId, !m.canInvite)}>
-                  <button type="submit" style={{ ...small, borderColor: m.canInvite ? 'var(--accent)' : undefined }}>
-                    Can invite: {m.canInvite ? 'On' : 'Off'}
-                  </button>
+              <span className="person-role">{isClient ? 'Client' : m.canInvite ? 'Team member, can invite' : 'Team member'}</span>
+              <Menu label={`Options for ${m.user.name || m.user.email}`} iconOnly align="right">
+                {!isClient && (
+                  <form action={setCanInvite.bind(null, params.id, m.userId, !m.canInvite)}>
+                    <button type="submit">{m.canInvite ? 'Stop allowing invites' : 'Allow inviting others'}</button>
+                  </form>
+                )}
+                <form action={setMemberRole.bind(null, params.id, m.userId, isClient ? 'team_member' : 'client')}>
+                  <button type="submit">{isClient ? 'Make team member' : 'Make client'}</button>
                 </form>
-              )}
-              <form action={setMemberRole.bind(null, params.id, m.userId, isClient ? 'team_member' : 'client')}>
-                <button type="submit" style={small}>{isClient ? 'Make team member' : 'Make client'}</button>
-              </form>
-              <form action={removeMember.bind(null, params.id, m.userId)}>
-                <button type="submit" style={small}>Remove</button>
-              </form>
+                <form action={removeMember.bind(null, params.id, m.userId)}>
+                  <button type="submit" className="danger">Remove access</button>
+                </form>
+              </Menu>
             </div>
           )
         })}
-      </div>
+      </section>
 
-      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Active invite links</div>
-      <div style={{ marginBottom: 28 }}>
-        {invites.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No active links. Create one above.</div>}
+      <section className="dash-section">
+        <div className="dash-h"><h2>Invite links</h2></div>
+        {invites.length === 0 && <div className="person-row"><span style={{ fontSize: 15, color: 'var(--text-muted)' }}>No active links. Create one above.</span></div>}
         {invites.map((i) => (
-          <div key={i.id} style={{ padding: '10px 0', borderBottom: '1px solid var(--border)', fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ flex: 1 }}>{i.role === 'client' ? 'Client link' : 'Team member link'}</span>
-            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>created {i.createdAt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+          <div key={i.id} className="person-row">
+            <div className="person-main">
+              <div className="person-name">{i.role === 'client' ? 'Client link' : 'Team member link'}</div>
+              <div className="person-sub">Created {when(i.createdAt)}</div>
+            </div>
             <form action={revokeInvite.bind(null, params.id, i.id)}>
-              <button type="submit" style={small}>Switch off</button>
+              <button type="submit" className="link-btn">Switch off</button>
             </form>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div className="card" style={{ maxWidth: 560 }}>
-        <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 16, marginBottom: 8 }}>Who can do what</div>
-        <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          <div><strong>Owner</strong> manages everything, including people, and can always invite.</div>
-          <div><strong>Team member</strong> creates and edits boards, tasks, campaigns and projects. Cannot invite unless you switch &quot;Can invite&quot; on.</div>
-          <div><strong>Client</strong> views and approves. Cannot edit, and never sees campaigns or projects.</div>
+      <section className="dash-section">
+        <div className="dash-h"><h2>Who can do what</h2></div>
+        <div className="role-list">
+          <div><strong>Owner</strong><span>Manages everything, including people, and can always invite.</span></div>
+          <div><strong>Team member</strong><span>Creates and edits boards, tasks, campaigns and projects. Cannot invite unless you allow it.</span></div>
+          <div><strong>Client</strong><span>Views and approves. Cannot edit, and never sees campaigns or projects.</span></div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

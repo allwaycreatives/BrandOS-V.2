@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
 import Ambient from '@/components/Ambient'
+import { dashSerif } from '@/components/dashboard/dashFont'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, organizationId } = await getOrCreateCurrentUser()
@@ -14,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const unread = await db.notification.count({ where: { userId: user.id, readAt: null } }).catch(() => 0)
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${dashSerif.variable}`}>
       <Ambient brands={brands.map((b) => ({ id: b.id, color: b.color }))} />
       <Sidebar brands={brands} />
       <div className="main-area">
