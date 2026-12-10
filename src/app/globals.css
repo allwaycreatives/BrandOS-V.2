@@ -955,8 +955,6 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
 }
 .menu-panel.right { left: auto; right: 0; min-width: 230px; }
-.menu-panel button {
-.menu-panel.right { left: auto; right: 0; min-width: 170px; }
 .menu-panel a, .menu-panel button {
   display: block; width: 100%; min-height: 42px; padding: 10px 12px; text-align: left; border: none; border-radius: 9px;
   background: transparent; box-shadow: none; font-size: 14.5px; color: var(--text-primary);
@@ -1067,6 +1065,8 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   .plan-flag { order: 2; margin-top: 0; }
   .plan-x { order: 3; margin-top: 0; margin-left: auto; }
   .plan-status { right: 16px; left: 16px; bottom: 16px; text-align: center; }
+}
+
 /* ---------- Calendar: calm header, one goals strip, click a day to add ---------- */
 .cal-tabs-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 28px; }
 .cal-tabs-row .qc-tabs { flex: 1; margin-bottom: 0; }
