@@ -55,7 +55,7 @@ export default async function PostView({ brandSpaceId, itemId }: { brandSpaceId:
             notes: item.notes || '',
           }}
           strategy={parseStrategy(access.brandSpace.strategy)}
-          clientLine={`Client review: ${CLIENT_STATUS_TEAM[item.clientStatus] ?? item.clientStatus}${shown ? '' : ' · hidden from the client until it is moved out of Idea'}`}
+          clientLine={`Client review: ${CLIENT_STATUS_TEAM[item.clientStatus] ?? item.clientStatus}${shown ? '' : '. Hidden from the client until it moves out of Idea.'}`}
         />
       ) : (
         <>

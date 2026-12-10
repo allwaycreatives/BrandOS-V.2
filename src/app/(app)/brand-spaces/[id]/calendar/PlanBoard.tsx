@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { scheduleCalendarItem } from './actions'
-import { addDays, gridDayLabel, mondayOf, monthKeyOf, todayKey, weekdayShort, weekLabel } from '@/lib/plan'
+import QuickAdd from './QuickAdd'
+import { addDays, gridDayLabel, mondayOf, monthKeyOf, todayKey, weekdayShort } from '@/lib/plan'
 
 export type PlanItem = { id: string; title: string; platform: string; status: string; date: string | null; clientStatus: string; pillar: string | null; priority: string; time?: string | null }
 export type PlatformTarget = { name: string; perWeek: number }
@@ -15,9 +16,8 @@ const DocIcon = ({ accent }: { accent?: boolean }) => (
   </svg>
 )
 
-// A month, one week per row. Each post is a small chip: click it to open the post as a panel over the calendar.
-// Drag a chip onto a day to schedule it, or onto "No date" to take its date off. (Dragging needs a mouse or trackpad;
-// on a phone, open the post and set its date there.)
+// A month, one week per row. Click a day to add a post there, click a post to open it, drag a post to a new day.
+// (Dragging needs a mouse or trackpad; on a phone, open the post and set its date there, or use "New post".)
 export default function PlanBoard({
   brandSpaceId,
   initialItems,
@@ -26,6 +26,11 @@ export default function PlanBoard({
   monthKey,
   dateField = 'publish',
   targets = [],
+  canEdit = true,
+  platforms,
+  defaultPlatform,
+  strategyHref,
+  hasStrategy,
 }: {
   brandSpaceId: string
   initialItems: PlanItem[]
@@ -34,18 +39,24 @@ export default function PlanBoard({
   monthKey: string
   dateField?: 'publish' | 'production'
   targets?: PlatformTarget[]
+  canEdit?: boolean
+  platforms: string[]
+  defaultPlatform: string
+  strategyHref: string
+  hasStrategy: boolean
 }) {
   const [items, setItems] = useState(initialItems)
   const [dragId, setDragId] = useState<string | null>(null)
   const [overKey, setOverKey] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [adding, setAdding] = useState<string | null>(null) // a day key, 'tray' (no date) or 'top' (the New post button)
   const today = todayKey()
 
   async function drop(day: string | null) {
     const id = dragId
     setDragId(null)
     setOverKey(null)
-    if (!id) return
+    if (!id || !canEdit) return
     const before = items.find((i) => i.id === id)
     if (!before || before.date === day) return
     setMsg(null)
@@ -74,8 +85,8 @@ export default function PlanBoard({
     <div
       key={i.id}
       className={`plan-chip${i.status === 'idea' ? ' is-idea' : ''}`}
-      title={`${i.title} · ${i.platform}${i.status === 'idea' ? ' · Idea, hidden from the client' : ''}`}
-      draggable
+      title={`${i.title}, ${i.platform}${i.status === 'idea' ? '. Idea, hidden from the client' : ''}`}
+      draggable={canEdit}
       onDragStart={(e) => {
         setDragId(i.id)
         e.dataTransfer.effectAllowed = 'move'
@@ -88,30 +99,90 @@ export default function PlanBoard({
     >
       <Link href={`/brand-spaces/${brandSpaceId}/calendar/${i.id}`} draggable={false}>
         <DocIcon accent={i.priority === 'high'} />
-        <span className="t">{dateField === 'publish' && i.time ? `${i.time} · ` : ''}{i.title || 'Untitled'}</span>
+        <span className="t">{dateField === 'publish' && i.time ? `${i.time}  ` : ''}{i.title || 'Untitled'}</span>
       </Link>
       {i.clientStatus === 'approved' && i.status !== 'idea' && <span style={{ fontSize: 11, color: 'var(--accent-text)' }} aria-label="Approved">✓</span>}
       {i.clientStatus === 'changes_requested' && i.status !== 'idea' && <span style={{ fontSize: 11, color: 'var(--accent-text)' }} aria-label="Changes requested">↺</span>}
     </div>
   )
 
+  const form = (date: string | null, showDate = false) => (
+    <QuickAdd
+      brandSpaceId={brandSpaceId}
+      date={date}
+      dateField={dateField}
+      platforms={platforms}
+      defaultPlatform={defaultPlatform}
+      status="planned"
+      showDate={showDate}
+      onDone={() => setAdding(null)}
+    />
+  )
+
   const unscheduled = items.filter((i) => !i.date)
   const rows = Array.from({ length: weeks }, (_, w) => addDays(mondayOf(start), w * 7))
 
+  // This week's goals, shown once above the calendar instead of above every week.
+  const thisMonday = mondayOf(today)
+  const showGoals = dateField === 'publish' && rows.includes(thisMonday)
+  const weekEnd = addDays(thisMonday, 6)
+  const goals = targets
+    .filter((t) => t.perWeek >= 1)
+    .map((t) => ({ ...t, planned: items.filter((i) => i.platform === t.name && i.status !== 'idea' && i.date && i.date >= thisMonday && i.date <= weekEnd).length }))
+
   return (
     <div>
-      <div {...cellProps('tray')} className={`plan-day${overKey === 'tray' ? ' is-over' : ''}`} style={{ marginBottom: 16, minHeight: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
-          {dateField === 'production' ? 'No production date' : 'No date'} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({unscheduled.length})</span>
+      <div className="plan-toolbar">
+        <div className="plan-goals">
+          {showGoals && goals.length > 0 && (
+            <>
+              <span className="plan-goals-label">This week</span>
+              {goals.map((g) => {
+                const met = g.planned >= g.perWeek
+                return (
+                  <span key={g.name} className={`goal${met ? ' met' : ''}`} title={`${g.planned} of ${g.perWeek} planned for ${g.name} this week`}>
+                    <span className="goal-name">{g.name}</span>
+                    <span className="goal-n">{met ? 'Done' : `${g.planned}/${g.perWeek}`}</span>
+                    <span className="goal-bar"><i style={{ width: `${Math.min(100, Math.round((g.planned / g.perWeek) * 100))}%` }} /></span>
+                  </span>
+                )
+              })}
+              {canEdit && <Link href={strategyHref} className="goal-edit">Change</Link>}
+            </>
+          )}
+          {showGoals && goals.length === 0 && canEdit && !hasStrategy && (
+            <span className="goal-hint">
+              Want a nudge to stay consistent? <Link href={strategyHref}>Set a weekly rhythm</Link> and your progress shows here.
+            </span>
+          )}
         </div>
-        {unscheduled.length === 0 ? (
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Every post has a date. Drag a post here to take its date off.</div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))', gap: 6 }}>{unscheduled.map(chip)}</div>
+        {canEdit && (
+          <button type="button" className="primary" onClick={() => setAdding(adding === 'top' ? null : 'top')}>
+            New post
+          </button>
         )}
       </div>
 
-      {msg && <div style={{ fontSize: 12.5, color: 'var(--accent-text)', marginBottom: 10 }}>{msg}</div>}
+      {adding === 'top' && <div className="plan-topform">{form(dateField === 'publish' ? today : null, true)}</div>}
+
+      <div {...cellProps('tray')} className={`plan-day${overKey === 'tray' ? ' is-over' : ''}`} style={{ marginBottom: 16, minHeight: 0 }}>
+        <div className="plan-tray-head">
+          <span>
+            {dateField === 'production' ? 'No production date' : 'No date'} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>{unscheduled.length}</span>
+          </span>
+          {canEdit && adding !== 'tray' && (
+            <button type="button" className="plan-plus always" aria-label="Add a post without a date" onClick={() => setAdding('tray')}>+</button>
+          )}
+        </div>
+        {unscheduled.length === 0 && adding !== 'tray' ? (
+          <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Every post has a date. Drag a post here to take its date off.</div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))', gap: 6 }}>{unscheduled.map(chip)}</div>
+        )}
+        {adding === 'tray' && <div style={{ marginTop: 8 }}>{form(null)}</div>}
+      </div>
+
+      {msg && <div style={{ fontSize: 13, color: 'var(--accent-text)', marginBottom: 10 }}>{msg}</div>}
 
       <div className="plan-weekdays" aria-hidden="true">
         {Array.from({ length: 7 }, (_, d) => (
@@ -121,33 +192,30 @@ export default function PlanBoard({
 
       {rows.map((monday) => (
         <div key={monday} style={{ marginBottom: 8 }}>
-          {targets.length > 0 && (
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: 11.5, color: 'var(--text-muted)', margin: '6px 2px 4px' }}>
-              <span>Week of {weekLabel(monday)}</span>
-              {targets.map((t) => {
-                const end = addDays(monday, 6)
-                const planned = items.filter((i) => i.platform === t.name && i.status !== 'idea' && i.date && i.date >= monday && i.date <= end).length
-                const short = t.perWeek >= 1 && planned < t.perWeek
-                return (
-                  <span key={t.name} style={{ color: short ? 'var(--accent-text)' : undefined }}>
-                    {t.name} {planned} of {t.perWeek}
-                  </span>
-                )
-              })}
-            </div>
-          )}
           <div className="plan-week">
             {Array.from({ length: 7 }, (_, d) => {
               const key = addDays(monday, d)
               const here = items.filter((i) => i.date === key)
               const outside = monthKeyOf(key) !== monthKey
               return (
-                <div key={key} {...cellProps(key)} className={`plan-day${overKey === key ? ' is-over' : ''}${key === today ? ' is-today' : ''}${here.length === 0 ? ' is-empty' : ''}${outside ? ' is-outside' : ''}`}>
+                <div
+                  key={key}
+                  {...cellProps(key)}
+                  onClick={(e) => {
+                    if (!canEdit || (e.target as HTMLElement).closest('.plan-chip, .qa-form, .plan-plus')) return
+                    setAdding(key)
+                  }}
+                  className={`plan-day${canEdit ? ' can-add' : ''}${overKey === key ? ' is-over' : ''}${key === today ? ' is-today' : ''}${here.length === 0 && adding !== key ? ' is-empty' : ''}${outside ? ' is-outside' : ''}`}
+                >
                   <div className="plan-dhead">
                     <span className="plan-dwk">{weekdayShort(key)}</span>
                     <span className={`plan-dnum${key === today ? ' is-today' : ''}`}>{gridDayLabel(key)}</span>
+                    {canEdit && adding !== key && (
+                      <button type="button" className="plan-plus" aria-label={`Add a post on ${gridDayLabel(key)}`} onClick={() => setAdding(key)}>+</button>
+                    )}
                   </div>
                   {here.map(chip)}
+                  {adding === key && form(key)}
                 </div>
               )
             })}

@@ -47,8 +47,8 @@ export default async function CalendarPage({ params, searchParams }: { params: {
   })
 
   const SUB: Record<View, string> = {
-    publish: 'When posts go out. Drag a post to a new day.',
-    production: 'When posts are made. Drag a post to a new day.',
+    publish: 'When posts go out. Click a day to add one, drag a post to move it.',
+    production: 'When posts are made. Click a day to add one, drag a post to move it.',
     platform: 'Every post, grouped by where it is published.',
     board: 'Move content through production.',
   }
@@ -87,38 +87,41 @@ export default async function CalendarPage({ params, searchParams }: { params: {
     new Set([...[...strategy.platforms].sort((a, b) => roleOrder[a.role] - roleOrder[b.role]).map((p) => p.name), ...items.map((i) => i.platform)])
   )
 
+  // Platforms offered when adding a post: the ones in your strategy first (main platform on top), then the rest.
+  const platformOptions = Array.from(new Set([...[...strategy.platforms].sort((a, b) => roleOrder[a.role] - roleOrder[b.role]).map((p) => p.name), ...PLATFORMS]))
+
   return (
-    <div>
-      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
         ← {brandSpace!.name}
       </Link>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <div className="topbar-greeting">Calendar</div>
-          <div className="topbar-sub">{SUB[view]}</div>
+      <header style={{ margin: '16px 0 28px' }}>
+        <h1 className="topbar-greeting">Calendar</h1>
+        <p className="topbar-sub">{SUB[view]}</p>
+      </header>
+
+      <div className="cal-tabs-row">
+        <div className="qc-tabs">
+          <Link href={base} className={`qc-tab${view === 'publish' ? ' on' : ''}`}>Publishing</Link>
+          <Link href={`${base}?view=production`} className={`qc-tab${view === 'production' ? ' on' : ''}`}>Production</Link>
+          <Link href={`${base}?view=platform`} className={`qc-tab${view === 'platform' ? ' on' : ''}`}>By platform</Link>
+          <Link href={`${base}?view=board`} className={`qc-tab${view === 'board' ? ' on' : ''}`}>Status board</Link>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Link href={base} style={tab(view === 'publish')}>Publishing</Link>
-          <Link href={`${base}?view=production`} style={tab(view === 'production')}>Production</Link>
-          <Link href={`${base}?view=platform`} style={tab(view === 'platform')}>By platform</Link>
-          <Link href={`${base}?view=board`} style={tab(view === 'board')}>Status board</Link>
-          {!isClient && <Link href={`/brand-spaces/${params.id}/import`} style={tab(false)}>Import</Link>}
-        </div>
+        {!isClient && <Link href={`/brand-spaces/${params.id}/import`} className="link-btn">Import</Link>}
       </div>
 
-      {!isClient && (
-        <form action={createWithId} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+      {/* On the plan, posts are added by clicking a day or with "New post". The other views keep a simple add row. */}
+      {!isClient && !isPlan && (
+        <form action={createWithId} className="new-row" style={{ marginBottom: 32 }}>
           <input name="title" required placeholder="Content title" style={{ flex: '1 1 200px' }} />
           <select name="platform" aria-label="Platform">
             {PLATFORMS.map((p) => (
               <option key={p}>{p}</option>
             ))}
           </select>
-          {isPlan && <input type="date" name="date" aria-label={view === 'production' ? 'Production date (optional)' : 'Publish date (optional)'} />}
-          <input type="hidden" name="dateField" value={view === 'production' ? 'production' : 'publish'} />
-          {/* On the plan, a new post starts as Planned so the client can see it; elsewhere it starts as an Idea. */}
-          <input type="hidden" name="status" value={isPlan ? 'planned' : 'idea'} />
+          <input type="hidden" name="dateField" value="publish" />
+          <input type="hidden" name="status" value="idea" />
           <button className="primary" type="submit">Add</button>
         </form>
       )}
@@ -210,11 +213,11 @@ export default async function CalendarPage({ params, searchParams }: { params: {
           )}
           {!isClient && view === 'publish' && <PlanShare brandSpaceId={params.id} brandName={brandSpace!.name} token={brandSpace!.planToken} note={brandSpace!.planNote || ''} waiting={waiting} />}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-            <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, fontWeight: 600, marginRight: 8 }}>{monthTitle(monthKey)}</div>
-            <Link href={monthHref(prevMonth)} style={tab(false)} aria-label="Previous month">←</Link>
-            <Link href={view === 'production' ? `${base}?view=production` : base} style={tab(false)}>Today</Link>
-            <Link href={monthHref(nextMonth)} style={tab(false)} aria-label="Next month">→</Link>
+          <div className="cal-nav">
+            <h2 className="cal-month">{monthTitle(monthKey)}</h2>
+            <Link href={monthHref(prevMonth)} className="chip chip-link" aria-label="Previous month">←</Link>
+            <Link href={view === 'production' ? `${base}?view=production` : base} className="chip chip-link">Today</Link>
+            <Link href={monthHref(nextMonth)} className="chip chip-link" aria-label="Next month">→</Link>
           </div>
           {/* key makes the board reset when you step to other weeks, switch views, or add a post */}
           <PlanBoard
@@ -226,6 +229,11 @@ export default async function CalendarPage({ params, searchParams }: { params: {
             monthKey={monthKey}
             dateField={field}
             targets={targets}
+            canEdit={!isClient}
+            platforms={platformOptions}
+            defaultPlatform={platformOptions[0] ?? 'Instagram'}
+            strategyHref={`/brand-spaces/${params.id}/strategy`}
+            hasStrategy={strategy.platforms.length > 0}
           />
         </>
       )}
