@@ -211,7 +211,15 @@ export default async function CalendarPage({ params, searchParams }: { params: {
               </div>
             </div>
           )}
-          {!isClient && view === 'publish' && <PlanShare brandSpaceId={params.id} brandName={brandSpace!.name} token={brandSpace!.planToken} note={brandSpace!.planNote || ''} waiting={waiting} />}
+          {!isClient && view === 'publish' && (
+            <details className="share-details">
+              <summary>
+                <span>Share with client</span>
+                {waiting > 0 ? <span className="share-badge">{waiting} waiting for review</span> : brandSpace!.planToken ? <span className="share-sub">Link is on</span> : null}
+              </summary>
+              <PlanShare brandSpaceId={params.id} brandName={brandSpace!.name} token={brandSpace!.planToken} note={brandSpace!.planNote || ''} waiting={waiting} />
+            </details>
+          )}
 
           <div className="cal-nav">
             <h2 className="cal-month">{monthTitle(monthKey)}</h2>

@@ -29,6 +29,7 @@ export default async function PostView({ brandSpaceId, itemId }: { brandSpaceId:
       {canEdit ? (
         <CalendarItemForm
           brandSpaceId={brandSpaceId}
+          brandName={access.brandSpace.name}
           itemId={item.id}
           initial={{
             title: item.title,
