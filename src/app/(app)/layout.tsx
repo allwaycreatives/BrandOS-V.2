@@ -6,6 +6,8 @@ import { db } from '@/lib/db'
 import NotificationBell from '@/components/NotificationBell'
 import ThemeToggle from '@/components/ThemeToggle'
 import Ambient from '@/components/Ambient'
+import CommandPalette from '@/components/CommandPalette'
+import QuickCapture from '@/components/QuickCapture'
 import { dashSerif } from '@/components/dashboard/dashFont'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +20,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className={`app-shell ${dashSerif.variable}`}>
       <Ambient brands={brands.map((b) => ({ id: b.id, color: b.color }))} />
       <Sidebar brands={brands} />
+      <CommandPalette brands={brands.map((b) => ({ id: b.id, name: b.name, color: b.color, role: b.role, parentId: b.parentId }))} />
+      <QuickCapture brands={brands.map((b) => ({ id: b.id, name: b.name, role: b.role }))} />
       <div className="main-area">
         <div className="topbar" style={{ justifyContent: 'flex-end' }}>
           <span style={{ marginRight: 10 }}><ThemeToggle /></span>

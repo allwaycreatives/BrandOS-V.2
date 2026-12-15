@@ -131,6 +131,16 @@ export default function Sidebar({ brands }: { brands: SidebarBrand[] }) {
         )}
       </div>
 
+      <button type="button" className="sidebar-search" onClick={() => window.dispatchEvent(new Event('bc:palette'))} title="Jump to a brand or page (Ctrl+K)" aria-label="Jump to a brand or page" style={collapsed ? { justifyContent: 'center', padding: '10px 0' } : undefined}>
+        <NavIcon name="search" size={17} />
+        {!collapsed && (
+          <>
+            <span>Jump to</span>
+            <kbd>Ctrl K</kbd>
+          </>
+        )}
+      </button>
+
       <nav className="sidebar-nav">
         {currentBrand && brandItems.length > 0 ? (
           <>
