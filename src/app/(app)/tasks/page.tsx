@@ -69,7 +69,7 @@ export default async function MyTasksPage({ searchParams }: { searchParams: { br
             <span className="dash-count">{g.items.length} {g.items.length === 1 ? 'task' : 'tasks'}</span>
           </div>
           {g.items.map((t) => (
-            <TaskRow key={t.id} title={t.title} status={t.status} dueDate={t.dueDate} brand={brandById.get(t.brandSpaceId)!} overdue={g.overdue} />
+            <TaskRow key={t.id} id={t.id} title={t.title} status={t.status} dueDate={t.dueDate ? t.dueDate.toISOString() : null} brand={brandById.get(t.brandSpaceId)!} />
           ))}
         </section>
       ))}

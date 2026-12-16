@@ -14,6 +14,22 @@ async function requireAccess(brandSpaceId: string, opts?: { notClient?: boolean 
   if (opts?.notClient && access.role === 'client') throw new Error('Clients cannot do this.')
 }
 
+const STATUSES = ['open', 'in_progress', 'done']
+
+// Everything that changes after a task changes must refresh the lists that show it.
+function refreshTaskViews(brandSpaceId: string) {
+  revalidatePath(`/brand-spaces/${brandSpaceId}/tasks`)
+  revalidatePath(`/brand-spaces/${brandSpaceId}`)
+  revalidatePath('/tasks')
+  revalidatePath('/dashboard')
+}
+
+// A task can only be changed through the brand it belongs to.
+async function taskInBrand(brandSpaceId: string, taskId: string) {
+  const task = await db.task.findFirst({ where: { id: taskId, brandSpaceId }, select: { id: true } })
+  if (!task) throw new Error('That task could not be found.')
+}
+
 export async function createTask(brandSpaceId: string, formData: FormData) {
   await requireAccess(brandSpaceId, { notClient: true })
   const title = String(formData.get('title') || '').trim()
@@ -23,24 +39,59 @@ export async function createTask(brandSpaceId: string, formData: FormData) {
   const fileUrl = String(formData.get('fileUrl') || '').trim() || String(formData.get('fileLinkFallback') || '').trim() || null
   const audioUrl = String(formData.get('audioUrl') || '').trim() || null
   const assigneeUserId = String(formData.get('assigneeUserId') || '').trim() || null
+  const due = String(formData.get('dueDate') || '').trim()
+  const dueDate = due && !Number.isNaN(new Date(due).getTime()) ? new Date(due) : null
 
   await db.task.create({
-    data: { brandSpaceId, title, description, fileUrl, audioUrl, assigneeUserId, status: 'open' },
+    data: { brandSpaceId, title, description, fileUrl, audioUrl, assigneeUserId, dueDate, status: 'open' },
   })
 
-  revalidatePath(`/brand-spaces/${brandSpaceId}/tasks`)
+  refreshTaskViews(brandSpaceId)
+}
+
+// Change the words, the day or the person on a task.
+export async function updateTask(
+  brandSpaceId: string,
+  taskId: string,
+  data: { title: string; description: string; dueDate: string; assigneeUserId: string }
+): Promise<{ ok: boolean; error?: string }> {
+  await requireAccess(brandSpaceId, { notClient: true })
+  const title = data.title.trim()
+  if (!title) return { ok: false, error: 'A task needs a title.' }
+  await taskInBrand(brandSpaceId, taskId)
+  const due = data.dueDate.trim()
+  const dueDate = due && !Number.isNaN(new Date(due).getTime()) ? new Date(due) : null
+  await db.task.updateMany({
+    where: { id: taskId, brandSpaceId },
+    data: { title: title.slice(0, 200), description: data.description.trim() || null, dueDate, assigneeUserId: data.assigneeUserId.trim() || null },
+  })
+  refreshTaskViews(brandSpaceId)
+  return { ok: true }
+}
+
+// Remove a task, and the comments that belonged to it.
+export async function deleteTask(brandSpaceId: string, taskId: string): Promise<{ ok: boolean }> {
+  await requireAccess(brandSpaceId, { notClient: true })
+  await taskInBrand(brandSpaceId, taskId)
+  await db.comment.deleteMany({ where: { brandSpaceId, objectType: 'task', objectId: taskId } })
+  await db.task.deleteMany({ where: { id: taskId, brandSpaceId } })
+  refreshTaskViews(brandSpaceId)
+  return { ok: true }
 }
 
 export async function updateTaskStatus(brandSpaceId: string, taskId: string, status: string) {
   await requireAccess(brandSpaceId)
-  await db.task.update({ where: { id: taskId }, data: { status } })
-  revalidatePath(`/brand-spaces/${brandSpaceId}/tasks`)
+  if (!STATUSES.includes(status)) return
+  // only a task that belongs to this brand can change
+  await db.task.updateMany({ where: { id: taskId, brandSpaceId }, data: { status } })
+  refreshTaskViews(brandSpaceId)
 }
 
 export async function addTaskComment(brandSpaceId: string, taskId: string, body: string) {
   await requireAccess(brandSpaceId)
   const { user } = await getOrCreateCurrentUser()
   if (!body.trim()) return
+  await taskInBrand(brandSpaceId, taskId)
 
   await db.comment.create({
     data: { brandSpaceId, objectType: 'task', objectId: taskId, authorUserId: user.id, body: body.trim() },
@@ -51,7 +102,7 @@ export async function addTaskComment(brandSpaceId: string, taskId: string, body:
 
 export async function transcribeAndReview(brandSpaceId: string, taskId: string) {
   await requireAccess(brandSpaceId, { notClient: true })
-  const task = await db.task.findUnique({ where: { id: taskId } })
+  const task = await db.task.findFirst({ where: { id: taskId, brandSpaceId } })
   const sourceUrl = task?.audioUrl || task?.fileUrl
   if (!sourceUrl) {
     throw new Error("This task doesn't have a file attached to transcribe.")
@@ -80,7 +131,7 @@ Keep it under 150 words. Direct and practical, no fluff, no generic praise.`
 
 export async function suggestClips(brandSpaceId: string, taskId: string) {
   await requireAccess(brandSpaceId, { notClient: true })
-  const task = await db.task.findUnique({ where: { id: taskId } })
+  const task = await db.task.findFirst({ where: { id: taskId, brandSpaceId } })
   const sourceUrl = task?.audioUrl || task?.fileUrl
   if (!sourceUrl) {
     throw new Error("This task doesn't have a file attached to find clips in.")

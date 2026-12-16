@@ -23,11 +23,9 @@ export default async function HomePage() {
   const workBrands = brands.filter((b) => b.role !== 'client')
   const isClientOnly = brands.length > 0 && workBrands.length === 0
   const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-  const startOfToday = new Date()
-  startOfToday.setHours(0, 0, 0, 0)
 
   // Everything below only needs the list of brands, so we ask for it all at the same time instead of one after another.
-  const [clerkUser, dueSoon, openCounts, activeCampaigns, activeProjects, reviewItems, waitingOnYou] = await Promise.all([
+  const [clerkUser, dueSoon, openCounts, activeCampaigns, activeProjects, reviewItems, waitingOnYou, openTasks] = await Promise.all([
     // The name comes straight from the person's account, so it is always the one they signed up with (and updates if they change it).
     currentUser().catch(() => null),
     workBrands.length
@@ -74,7 +72,21 @@ export default async function HomePage() {
           })
           .catch(() => [])
       : [],
+    // What to do next: open tasks, then we put the soonest due date first (tasks with no date come after).
+    workBrands.length
+      ? db.task
+          .findMany({ where: { brandSpaceId: { in: workBrands.map((b) => b.id) }, status: { not: 'done' } }, orderBy: { createdAt: 'desc' }, take: 40 })
+          .catch(() => [])
+      : [],
   ])
+  const nextUp = [...openTasks]
+    .sort((a, b) => {
+      if (a.dueDate && b.dueDate) return a.dueDate.getTime() - b.dueDate.getTime()
+      if (a.dueDate) return -1
+      if (b.dueDate) return 1
+      return b.createdAt.getTime() - a.createdAt.getTime()
+    })
+    .slice(0, 6)
   const [campaignProgress, projectProgress] = await Promise.all([
     getCampaignProgress(activeCampaigns.map((c) => c.id)),
     getProjectProgress(activeProjects.map((p) => p.id)),
@@ -108,17 +120,17 @@ export default async function HomePage() {
 
       {!isClientOnly && workBrands.length > 0 && <TodayPanel brands={workBrands.map((b) => ({ id: b.id, name: b.name, color: b.color }))} />}
 
-      {!isClientOnly && dueSoon.length > 0 && (
+      {!isClientOnly && nextUp.length > 0 && (
         <div style={{ marginBottom: 52 }}>
-          <div className="dash-h"><h2>Needs you</h2><Link href="/tasks">See all tasks</Link></div>
-          {dueSoon.map((t) => (
+          <div className="dash-h"><h2>Next up</h2><Link href="/tasks">See all tasks</Link></div>
+          {nextUp.map((t) => (
             <TaskRow
               key={t.id}
+              id={t.id}
               title={t.title}
               status={t.status}
-              dueDate={t.dueDate}
+              dueDate={t.dueDate ? t.dueDate.toISOString() : null}
               brand={brandById.get(t.brandSpaceId)!}
-              overdue={!!t.dueDate && t.dueDate < startOfToday}
             />
           ))}
         </div>

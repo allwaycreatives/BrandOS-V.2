@@ -46,25 +46,54 @@ export default async function TasksPage({ params }: { params: { id: string } }) 
     commentsByTask.set(c.objectId, list)
   }
 
+  // To do first (soonest due date on top, then newest), done tasks tucked away below.
+  const byDue = (a: { dueDate: Date | null; createdAt: Date }, b: { dueDate: Date | null; createdAt: Date }) => {
+    if (a.dueDate && b.dueDate) return a.dueDate.getTime() - b.dueDate.getTime()
+    if (a.dueDate) return -1
+    if (b.dueDate) return 1
+    return b.createdAt.getTime() - a.createdAt.getTime()
+  }
+  const todo = tasks.filter((x) => x.status !== 'done').sort(byDue)
+  const done = tasks.filter((x) => x.status === 'done')
+  const options = Array.from(assigneeOptions.values())
+  const card = (task: (typeof tasks)[number]) => (
+    <TaskCard
+      key={task.id}
+      brandSpaceId={params.id}
+      task={{ ...task, dueDate: task.dueDate ? task.dueDate.toISOString() : null }}
+      comments={commentsByTask.get(task.id) || []}
+      assigneeOptions={options}
+    />
+  )
+
   return (
-    <div>
-      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+    <div style={{ maxWidth: 780 }}>
+      <Link href={`/brand-spaces/${params.id}`} style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
         ← {brandSpace.name}
       </Link>
 
-      <div style={{ marginTop: 8, marginBottom: 20 }}>
-        <div className="topbar-greeting">Tasks</div>
-        <div className="topbar-sub">Simple jobs — tell us what you need, attach a file, done.</div>
-      </div>
+      <header style={{ margin: '16px 0 40px' }}>
+        <h1 className="topbar-greeting">Tasks</h1>
+        <p className="topbar-sub">Anything that needs doing for {brandSpace.name}. Attach a file to a task and you get creative tools for it.</p>
+      </header>
 
-      <NewTaskForm brandSpaceId={params.id} assigneeOptions={Array.from(assigneeOptions.values())} />
+      <NewTaskForm brandSpaceId={params.id} assigneeOptions={options} />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {tasks.length === 0 && <div className="card-empty">No tasks yet.</div>}
-        {tasks.map((task) => (
-          <TaskCard key={task.id} brandSpaceId={params.id} task={task} comments={commentsByTask.get(task.id) || []} />
-        ))}
-      </div>
+      {tasks.length === 0 && <div className="card-empty">No tasks yet. Add the first one above.</div>}
+
+      {todo.length > 0 && (
+        <section className="dash-section">
+          <div className="dash-h"><h2>To do</h2><span className="dash-count">{todo.length} {todo.length === 1 ? 'task' : 'tasks'}</span></div>
+          <div>{todo.map(card)}</div>
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <details className="done-list">
+          <summary>Done <span>{done.length}</span></summary>
+          <div>{done.map(card)}</div>
+        </details>
+      )}
     </div>
   )
 }
