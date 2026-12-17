@@ -3,14 +3,8 @@ import Link from 'next/link'
 import { getOrCreateCurrentUser } from '@/lib/auth'
 import { getUserBrands } from '@/lib/brands'
 import { getAgenda } from '@/lib/agenda'
-import { addDays, dayLabel, gridDayLabel, lastDayOf, mondayOf, monthKeyOf, monthTitle, todayKey, weekdayShort } from '@/lib/plan'
+import { addDays, gridDayLabel, lastDayOf, mondayOf, monthKeyOf, monthTitle, todayKey, weekdayShort } from '@/lib/plan'
 
-const DocIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" style={{ flexShrink: 0, opacity: 0.6 }} aria-hidden="true">
-    <path d="M4 1.7h5.2L12.3 5v9.3H4z" strokeLinejoin="round" />
-    <path d="M9 1.8V5h3.2M6 8h4.3M6 10.6h4.3" strokeLinecap="round" />
-  </svg>
-)
 const CameraIcon = () => (
   <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" style={{ flexShrink: 0, opacity: 0.8 }} aria-hidden="true">
     <rect x="1.8" y="4.2" width="9" height="7.6" rx="1.4" />
@@ -18,7 +12,7 @@ const CameraIcon = () => (
   </svg>
 )
 
-// Every brand's calendar in one place: who goes out when, and who is filming when. Colour shows the brand.
+// Every brand's calendar in one place: what goes out when, and when you are filming. Colour shows the brand.
 export default async function AllCalendarsPage({ searchParams }: { searchParams: { m?: string; brand?: string } }) {
   const { user, organizationId } = await getOrCreateCurrentUser()
   const brands = (await getUserBrands(user.id, organizationId)).filter((b) => b.role !== 'client')
@@ -46,44 +40,38 @@ export default async function AllCalendarsPage({ searchParams }: { searchParams:
 
   const { posts, shoots } = await getAgenda(shown.map((b) => b.id), start, gridEnd)
 
-  const qs = (m: string) => `/calendar?m=${m}${filterId ? `&brand=${filterId}` : ''}`
-  const pill = (active: boolean): React.CSSProperties => ({
-    padding: '5px 12px',
-    borderRadius: 999,
-    fontSize: 12.5,
-    border: `1px solid ${active ? 'var(--accent-border)' : 'var(--border-strong)'}`,
-    background: active ? 'var(--accent-dim)' : 'transparent',
-    color: active ? 'var(--accent-text)' : 'var(--text-secondary)',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-  })
-  const dot = (c: string) => <BrandDot size={9} color={c} />
+  const href = (m: string | null, brand: string | undefined = filterId) => {
+    const q = [m ? `m=${m}` : '', brand ? `brand=${brand}` : ''].filter(Boolean).join('&')
+    return q ? `/calendar?${q}` : '/calendar'
+  }
+  const tint = (color: string | null | undefined) => ({ '--brand': color || 'var(--text-muted)' }) as React.CSSProperties
+  const nothing = !posts.some((p) => monthKeyOf(p.date) === monthKey) && !shoots.some((s) => monthKeyOf(s.date) === monthKey)
 
   return (
-    <div>
-      <div className="topbar-greeting">All calendars</div>
-      <div className="topbar-sub" style={{ marginBottom: 16 }}>Every brand together: posts going out, and shoot days. Each brand has its own colour.</div>
+    <div className="ac">
+      <h1 className="topbar-greeting">All calendars</h1>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-        <Link href={`/calendar?m=${monthKey}`} style={pill(!filterId)}>All brands</Link>
-        {brands.map((b) => (
-          <Link key={b.id} href={`/calendar?m=${monthKey}&brand=${b.id}`} style={pill(filterId === b.id)}>
-            {dot(b.color)} {b.name}
-          </Link>
-        ))}
+      {brands.length > 1 && (
+        <nav className="ac-brands" aria-label="Show one brand">
+          <Link href={`/calendar?m=${monthKey}`} className={`ac-brand${filterId ? '' : ' on'}`} aria-current={filterId ? undefined : 'page'}>Everyone</Link>
+          {brands.map((b) => (
+            <Link key={b.id} href={href(monthKey, b.id)} className={`ac-brand${filterId === b.id ? ' on' : ''}`} aria-current={filterId === b.id ? 'page' : undefined} style={tint(b.color)}>
+              <BrandDot size={9} color={b.color} /> {b.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <div className="dash-h ac-head">
+        <h2>{monthTitle(monthKey)}</h2>
+        <div className="ac-nav">
+          <Link href={href(monthKeyOf(addDays(firstDay, -1)))} className="chip chip-link" aria-label="Previous month">←</Link>
+          <Link href={href(null)} className="chip chip-link">Today</Link>
+          <Link href={href(monthKeyOf(addDays(lastDay, 1)))} className="chip chip-link" aria-label="Next month">→</Link>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
-        <div style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontSize: 22, fontWeight: 600, marginRight: 8 }}>{monthTitle(monthKey)}</div>
-        <Link href={qs(monthKeyOf(addDays(firstDay, -1)))} style={pill(false)} aria-label="Previous month">←</Link>
-        <Link href={`/calendar${filterId ? `?brand=${filterId}` : ''}`} style={pill(false)}>Today</Link>
-        <Link href={qs(monthKeyOf(addDays(lastDay, 1)))} style={pill(false)} aria-label="Next month">→</Link>
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 14, alignItems: 'center', marginBottom: 14 }}>
-        <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><DocIcon /> post going out</span>
-        <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><CameraIcon /> shoot day</span>
-      </div>
+      {nothing && <p className="ac-note">Nothing planned this month.</p>}
 
       <div className="plan-weekdays" aria-hidden="true">
         {Array.from({ length: 7 }, (_, d) => (
@@ -104,31 +92,30 @@ export default async function AllCalendarsPage({ searchParams }: { searchParams:
               return (
                 <div key={key} className={`plan-day${key === today ? ' is-today' : ''}${empty ? ' is-empty' : ''}${outside ? ' is-outside' : ''}`}>
                   <div className="plan-dhead">
-                    <span className="plan-dwk">{weekdayShort(key)}</span>
                     <span className={`plan-dnum${key === today ? ' is-today' : ''}`}>{gridDayLabel(key)}</span>
+                    <span className="plan-dwk">{weekdayShort(key)}</span>
                   </div>
                   {dayShoots.map((s) => {
                     const b = byId.get(s.brandId)
                     if (!b) return null
+                    const what = `Shoot, ${s.count} ${s.count === 1 ? 'post' : 'posts'}`
                     return (
-                      <div key={`s-${s.brandId}`} className="plan-chip" style={{ borderLeft: `3px solid ${b.color}`, cursor: 'default' }} title={`${b.name}: shoot day, ${s.count} ${s.count === 1 ? 'post' : 'posts'}`}>
-                        <Link href={`/brand-spaces/${b.id}/shoot/${key}`}>
-                          <CameraIcon />
-                          <span className="t">Shoot · {s.count}</span>
-                        </Link>
-                      </div>
+                      <Link key={`s-${s.brandId}`} href={`/brand-spaces/${b.id}/shoot/${key}`} className="ac-item is-shoot" style={tint(b.color)} title={`${b.name}: ${what}`}>
+                        <CameraIcon />
+                        <span className="t">{what}</span>
+                        <span className="who">{b.name}</span>
+                      </Link>
                     )
                   })}
                   {dayPosts.map((p) => {
                     const b = byId.get(p.brandId)
                     if (!b) return null
                     return (
-                      <div key={p.id} className={`plan-chip${p.status === 'idea' ? ' is-idea' : ''}`} style={{ borderLeft: `3px solid ${b.color}`, cursor: 'default' }} title={`${b.name} · ${p.platform}${p.status === 'idea' ? ' · Idea' : ''}`}>
-                        <Link href={`/brand-spaces/${b.id}/calendar/${p.id}`}>
-                          <DocIcon />
-                          <span className="t">{p.time ? `${p.time} · ` : ''}{p.title || 'Untitled'}</span>
-                        </Link>
-                      </div>
+                      <Link key={p.id} href={`/brand-spaces/${b.id}/calendar/${p.id}`} className={`ac-item${p.status === 'idea' ? ' is-idea' : ''}`} style={tint(b.color)} title={`${b.name}: ${p.title || 'Untitled'} (${p.platform}${p.status === 'idea' ? ', idea' : ''})`}>
+                        <span className="t">{p.title || 'Untitled'}</span>
+                        {p.time && <span className="time">{p.time}</span>}
+                        <span className="who">{b.name}</span>
+                      </Link>
                     )
                   })}
                 </div>
@@ -137,10 +124,12 @@ export default async function AllCalendarsPage({ searchParams }: { searchParams:
           </div>
         )
       })}
-      {posts.length + shoots.length === 0 && <div className="card-empty" style={{ marginTop: 12 }}>Nothing is scheduled in {monthTitle(monthKey)} for {filterId ? byId.get(filterId)?.name : 'these brands'}.</div>}
-      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 14 }}>
-        To move a post, open its brand&apos;s calendar. Shoot days link to that day&apos;s shoot sheet. Dates shown: {dayLabel(start)} to {dayLabel(addDays(gridEnd, -1))}.
-      </div>
+
+      {filterId && (
+        <p className="ac-note">
+          <Link href={`/brand-spaces/${filterId}/calendar?m=${monthKey}`}>Open {byId.get(filterId)?.name}’s calendar</Link> to add or move posts.
+        </p>
+      )}
     </div>
   )
 }
