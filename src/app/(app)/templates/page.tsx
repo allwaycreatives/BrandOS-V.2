@@ -1,36 +1,38 @@
+import Link from 'next/link'
 import { db } from '@/lib/db'
 import { getOrCreateCurrentUser } from '@/lib/auth'
 import { getUserBrands } from '@/lib/brands'
 import UseTemplate from './UseTemplate'
 import type { TemplatePayload } from './actions'
 
-const SERIF = "Georgia, 'Times New Roman', serif"
 const GROUPS = [
-  { kind: 'project', title: 'Project templates' },
-  { kind: 'campaign', title: 'Campaign templates' },
-  { kind: 'board', title: 'Board templates' },
+  { kind: 'project', title: 'Projects' },
+  { kind: 'campaign', title: 'Campaigns' },
+  { kind: 'board', title: 'Boards' },
 ]
 
 function describe(kind: string, p: TemplatePayload) {
   const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`
   if (kind === 'board') return n(p.cards?.length ?? 0, 'card', 'cards')
-  if (kind === 'campaign') return `${n(p.content?.length ?? 0, 'content idea', 'content ideas')} · ${n(p.tasks?.length ?? 0, 'task', 'tasks')}`
-  return `${n(p.tasks?.length ?? 0, 'task', 'tasks')} · ${n(p.boards?.length ?? 0, 'board', 'boards')}`
+  if (kind === 'campaign') return `${n(p.content?.length ?? 0, 'content idea', 'content ideas')}, ${n(p.tasks?.length ?? 0, 'task', 'tasks')}`
+  return `${n(p.tasks?.length ?? 0, 'task', 'tasks')}, ${n(p.boards?.length ?? 0, 'board', 'boards')}`
 }
 
 export default async function TemplatesPage() {
   const { user, organizationId } = await getOrCreateCurrentUser()
-  const brands = (await getUserBrands(user.id, organizationId)).filter((b) => b.role !== 'client').map((b) => ({ id: b.id, name: b.name }))
+  const brands = (await getUserBrands(user.id, organizationId)).filter((b) => b.role !== 'client').map((b) => ({ id: b.id, name: b.name, color: b.color }))
   const templates = await db.template.findMany({ where: { organizationId }, orderBy: { createdAt: 'desc' } }).catch(() => [])
 
   return (
-    <div>
-      <div className="topbar-greeting">Templates</div>
-      <div className="topbar-sub" style={{ marginBottom: 22 }}>Your own setups, saved once and used for any brand. Open a board, campaign or project and press Save as template.</div>
+    <div style={{ maxWidth: 1100 }}>
+      <h1 className="topbar-greeting">Templates</h1>
+      <p className="topbar-sub" style={{ marginBottom: 40 }}>Set it up once, use it for any brand.</p>
 
       {templates.length === 0 && (
-        <div className="card-empty">
-          No templates yet. Set up something that works, like your standard client onboarding, then save it here and reuse it for every new client.
+        <div className="tpl-empty">
+          <h2>Nothing saved yet</h2>
+          <p>Open a project, campaign or board that works well and choose “Save as template”. It will wait here for your next client.</p>
+          <Link href="/dashboard" className="chip chip-link">Go to your brands</Link>
         </div>
       )}
 
@@ -38,18 +40,16 @@ export default async function TemplatesPage() {
         const list = templates.filter((t) => t.kind === g.kind)
         if (list.length === 0) return null
         return (
-          <div key={g.kind} style={{ marginBottom: 28 }}>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{g.title} · {list.length}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 12 }}>
+          <section key={g.kind} className="dash-section">
+            <div className="dash-h">
+              <h2>{g.title}</h2>
+            </div>
+            <div className="proj-grid">
               {list.map((t) => (
-                <div key={t.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 16 }}>{t.name}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 6 }}>{describe(t.kind, t.payloadJson as unknown as TemplatePayload)}</div>
-                  {brands.length > 0 ? <UseTemplate templateId={t.id} brands={brands} /> : <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Create a brand first.</div>}
-                </div>
+                <UseTemplate key={t.id} templateId={t.id} name={t.name} summary={describe(t.kind, t.payloadJson as unknown as TemplatePayload)} brands={brands} />
               ))}
             </div>
-          </div>
+          </section>
         )
       })}
     </div>

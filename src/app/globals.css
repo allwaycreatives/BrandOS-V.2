@@ -1366,3 +1366,16 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 }
 .ac .plan-weekdays { text-align: left; }
 .ac .plan-dhead { justify-content: flex-start; }
+
+/* ---------- Templates ---------- */
+.tpl-card:hover { background: var(--bg-card); }
+.tpl-top { display: flex; align-items: flex-start; gap: 10px; }
+.tpl-top h3 { flex: 1; min-width: 0; margin: 6px 0 0; font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.tpl-top .menu-btn { border-color: transparent; }
+.tpl-sum { margin: 0; font-size: 14px; color: var(--text-muted); }
+.tpl-foot { margin-top: auto; padding-top: 6px; }
+.tpl-use { min-height: 42px; padding: 0 18px; border-radius: 999px; }
+.menu-panel button.tpl-brand { display: flex; align-items: center; gap: 10px; }
+.tpl-empty { max-width: 52ch; }
+.tpl-empty h2 { margin: 0 0 10px; font-family: var(--font-serif-dash), Georgia, serif; font-weight: 500; font-size: 30px; }
+.tpl-empty p { margin: 0 0 20px; line-height: 1.6; color: var(--text-secondary); }
