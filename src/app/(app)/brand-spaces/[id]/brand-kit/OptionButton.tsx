@@ -1,6 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { selectBrandKitItem } from './actions'
 
 type PlatformKitContent = {
@@ -10,6 +10,7 @@ type PlatformKitContent = {
   highlights?: string[]
 }
 
+// One idea for a platform: the tagline up top, the bio underneath. Choose it, or copy the bio.
 export default function OptionButton({
   brandSpaceId,
   itemId,
@@ -24,64 +25,26 @@ export default function OptionButton({
   isSelected: boolean
 }) {
   const [isPending, startTransition] = useTransition()
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(content.bio) } catch { /* ignore */ }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1400)
+  }
 
   return (
-    <button
-      type="button"
-      className="card"
-      disabled={isPending}
-      style={{
-        textAlign: 'left',
-        width: '100%',
-        borderColor: isSelected ? 'var(--accent)' : undefined,
-        opacity: isPending ? 0.6 : 1,
-      }}
-      onClick={() => startTransition(() => selectBrandKitItem(brandSpaceId, itemId, platform))}
-    >
-      {isSelected && (
-        <span style={{ color: 'var(--accent-text)', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
-          SELECTED
-        </span>
-      )}
-
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        Bio
+    <article className="opt" data-chosen={isSelected || undefined} style={{ opacity: isPending ? 0.6 : 1 }}>
+      {content.tagline && <p className="opt-tag">{content.tagline}</p>}
+      <p className="opt-bio">{content.bio}</p>
+      {content.profilePicture && <p className="opt-note">Profile picture: {content.profilePicture}</p>}
+      {content.highlights && content.highlights.length > 0 && <p className="opt-note">Highlights: {content.highlights.join(', ')}</p>}
+      <div className="opt-foot">
+        <button type="button" className={`opt-choose${isSelected ? ' on' : ''}`} disabled={isPending} aria-pressed={isSelected} onClick={() => startTransition(() => selectBrandKitItem(brandSpaceId, itemId, platform))}>
+          {isSelected ? '✓ Chosen' : 'Choose this one'}
+        </button>
+        <button type="button" className="bk-link" onClick={copy}>{copied ? 'Copied' : 'Copy bio'}</button>
       </div>
-      <div style={{ marginBottom: 8, fontSize: 13.5 }}>{content.bio}</div>
-
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        Tagline / CTA
-      </div>
-      <div style={{ marginBottom: 8, fontSize: 13.5 }}>{content.tagline}</div>
-
-      <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        Profile picture direction
-      </div>
-      <div style={{ marginBottom: content.highlights ? 8 : 0, fontSize: 13.5 }}>{content.profilePicture}</div>
-
-      {content.highlights && content.highlights.length > 0 && (
-        <>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            Highlight titles
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {content.highlights.map((h) => (
-              <span
-                key={h}
-                style={{
-                  fontSize: 12,
-                  padding: '3px 10px',
-                  borderRadius: 999,
-                  border: '1px solid var(--border-strong)',
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                {h}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-    </button>
+    </article>
   )
 }

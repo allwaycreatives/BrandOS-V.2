@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ThemeToggle from '@/components/ThemeToggle'
 import { db } from '@/lib/db'
-import { cleanIdentity, fontHref, isEmptyIdentity } from '@/lib/brandIdentity'
+import { cleanIdentity, fontFaceCss, fontHref, isEmptyIdentity } from '@/lib/brandIdentity'
 
 const SERIF = "Georgia, 'Times New Roman', serif"
 
@@ -33,7 +33,8 @@ export default async function SharedBrandPage({ params }: { params: { token: str
     { title: 'Audience', text: profile?.audienceSummary },
   ].filter((s) => s.text)
   const identity = cleanIdentity(brand.brandKitItems.find((i) => i.type === 'identity')?.contentJson)
-  const fontLink = fontHref(identity.fonts.map((f) => f.name))
+  const fontLink = fontHref(identity.fonts.filter((f) => !f.url).map((f) => f.name))
+  const faces = fontFaceCss(identity.fonts)
   const kits = brand.brandKitItems.filter((i) => i.type === 'platform_kit').map((i) => ({ platform: i.platform ?? 'Platform', ...kitContent(i.contentJson) }))
   const empty = sections.length === 0 && kits.length === 0 && isEmptyIdentity(identity)
 
@@ -46,14 +47,18 @@ export default async function SharedBrandPage({ params }: { params: { token: str
       {empty && <div className="card-empty">This brand guide is still being put together. Check back soon.</div>}
 
       {fontLink && <link rel="stylesheet" href={fontLink} />}
+      {faces && <style dangerouslySetInnerHTML={{ __html: faces }} />}
       {identity.logos.length > 0 && (
         <section style={{ marginBottom: 26 }}>
           <h2 style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 600, margin: '0 0 12px' }}>Logo</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
             {identity.logos.map((l) => (
-              <a key={l.url} href={l.url} target="_blank" rel="noreferrer" download className="card" style={{ display: 'grid', placeItems: 'center', height: 130, padding: 16 }} aria-label={`Open ${l.name || 'logo'}`}>
-                <img src={l.url} alt={l.name || 'Logo'} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-              </a>
+              <div key={l.url}>
+                <a href={l.url} target="_blank" rel="noreferrer" download className="card" style={{ display: 'grid', placeItems: 'center', height: 130, padding: 16 }} aria-label={`Open ${l.name || l.kind} logo`}>
+                  <img src={l.url} alt={l.name || `${l.kind} logo`} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                </a>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>{l.name ? `${l.kind}, ${l.name}` : l.kind}</div>
+              </div>
             ))}
           </div>
         </section>

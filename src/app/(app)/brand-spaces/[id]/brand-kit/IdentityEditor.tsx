@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Menu from '@/components/Menu'
 import UploadBar from '@/components/UploadBar'
 import { useFileUpload } from '@/lib/useFileUpload'
-import { FONT_ROLES, POPULAR_FONTS, fontHref, normalizeHex, type Identity } from '@/lib/brandIdentity'
+import { FONT_FILE_TYPES, FONT_ROLES, LIMITS, LOGO_KINDS, POPULAR_FONTS, fontFaceCss, fontHref, type Identity } from '@/lib/brandIdentity'
 import { saveIdentity } from './identityActions'
 
 type Suggestions = { colors: { hex: string; name: string }[]; logos: string[]; fonts: string[] }
@@ -19,6 +19,8 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
   const first = useRef(true)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   const upload = useFileUpload()
+  const fontUp = useFileUpload({ compress: false })
+  const [fontMsg, setFontMsg] = useState<string | null>(null)
 
   // Save a moment after the last change.
   useEffect(() => {
@@ -34,11 +36,15 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
 
   // Make the chosen fonts available so the previews show the real thing.
   useEffect(() => {
-    const href = fontHref(id.fonts.map((f) => f.name))
-    if (!href) return
+    const href = fontHref(id.fonts.filter((f) => !f.url).map((f) => f.name))
     let link = document.getElementById('bk-fonts') as HTMLLinkElement | null
-    if (!link) { link = document.createElement('link'); link.id = 'bk-fonts'; link.rel = 'stylesheet'; document.head.appendChild(link) }
-    if (link.href !== href) link.href = href
+    if (href) {
+      if (!link) { link = document.createElement('link'); link.id = 'bk-fonts'; link.rel = 'stylesheet'; document.head.appendChild(link) }
+      if (link.href !== href) link.href = href
+    } else link?.remove()
+    let st = document.getElementById('bk-faces') as HTMLStyleElement | null
+    if (!st) { st = document.createElement('style'); st.id = 'bk-faces'; document.head.appendChild(st) }
+    st.textContent = fontFaceCss(id.fonts)
   }, [id.fonts])
 
   const set = (patch: Partial<Identity>) => setId((cur) => ({ ...cur, ...patch }))
@@ -49,11 +55,25 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
   }
 
   async function addLogo(file: File | undefined) {
-    if (!file || id.logos.length >= 8) return
+    if (!file || id.logos.length >= LIMITS.logos) return
     const res = await upload.run(file)
     if (res) {
-      set({ logos: [...id.logos, { url: res.url, name: file.name.replace(/\.[^.]+$/, '').slice(0, 60) }] })
+      set({ logos: [...id.logos, { url: res.url, name: file.name.replace(/\.[^.]+$/, '').slice(0, 60), kind: id.logos.length === 0 ? 'Main' : 'Alternate' }] })
       upload.dismiss()
+    }
+  }
+  async function addFontFile(file: File | undefined) {
+    if (!file) return
+    const ext = (file.name.split('.').pop() || '').toLowerCase()
+    const type = FONT_FILE_TYPES[ext]
+    if (!type) return setFontMsg('Please choose a .woff2, .woff, .ttf or .otf file.')
+    if (id.fonts.length >= LIMITS.fonts) return
+    setFontMsg(null)
+    const res = await fontUp.run(new File([file], file.name, { type }))
+    if (res) {
+      const name = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/[^\w\s]/g, '').trim().slice(0, 60) || 'Brand font'
+      set({ fonts: [...id.fonts, { name, role: id.fonts.length === 0 ? 'Headings' : 'Body', url: res.url }] })
+      fontUp.dismiss()
     }
   }
   const addColor = (hex: string, name = '') => id.colors.length < 16 && set({ colors: [...id.colors, { hex, name }] })
@@ -71,6 +91,9 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
 
   return (
     <div className="bk">
+      {(id.logos.length + id.colors.length + id.fonts.length > 0) && (
+        <a className="bk-download" href={`/api/brand-kit/${brandSpaceId}/download`} download>Download kit</a>
+      )}
       <p className={`bk-status${status === 'error' ? ' is-error' : ''}`} role="status" aria-live="polite">
         {status === 'saving' && 'Saving…'}
         {status === 'saved' && 'Saved'}
@@ -89,14 +112,19 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
               </div>
               <figcaption>
                 <input className="bk-bare" aria-label="Logo name" placeholder="Name this logo" value={l.name} maxLength={80} onChange={(e) => set({ logos: id.logos.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
-                <Menu label={`More for ${l.name || 'logo'}`} iconOnly align="right">
-                  <a href={l.url} target="_blank" rel="noreferrer" download>Open or download</a>
-                  <button type="button" className="danger" onClick={() => set({ logos: id.logos.filter((_, j) => j !== i) })}>Remove</button>
-                </Menu>
+                <div className="bk-logorow">
+                  <select aria-label={`What kind of logo ${l.name || 'this'} is`} value={l.kind} onChange={(e) => set({ logos: id.logos.map((x, j) => (j === i ? { ...x, kind: e.target.value as typeof l.kind } : x)) })}>
+                    {LOGO_KINDS.map((k) => <option key={k}>{k}</option>)}
+                  </select>
+                  <Menu label={`More for ${l.name || 'logo'}`} iconOnly align="right">
+                    <a href={l.url} target="_blank" rel="noreferrer" download>Open or download</a>
+                    <button type="button" className="danger" onClick={() => set({ logos: id.logos.filter((_, j) => j !== i) })}>Remove</button>
+                  </Menu>
+                </div>
               </figcaption>
             </figure>
           ))}
-          {id.logos.length < 8 && (
+          {id.logos.length < LIMITS.logos && (
             <label className="bk-add" aria-label="Add a logo">
               <input type="file" accept="image/*" hidden onChange={(e) => { addLogo(e.target.files?.[0]); e.target.value = '' }} />
               <span className="bk-plus" aria-hidden="true">+</span>
@@ -105,12 +133,12 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
           )}
         </div>
         {upload.item && <div style={{ marginTop: 12, maxWidth: 420 }}><UploadBar item={upload.item} onCancel={upload.cancel} onRetry={() => { upload.retry() }} onDismiss={upload.dismiss} /></div>}
-        {newLogos.length > 0 && id.logos.length < 8 && (
+        {newLogos.length > 0 && id.logos.length < LIMITS.logos && (
           <div className="bk-found">
             <Menu label="Pick one from your boards">
               <div className="bk-pick">
                 {newLogos.slice(0, 12).map((u) => (
-                  <button key={u} type="button" aria-label="Use this image as a logo" onClick={() => set({ logos: [...id.logos, { url: u, name: '' }] })}><img src={u} alt="" /></button>
+                  <button key={u} type="button" aria-label="Use this image as a logo" onClick={() => set({ logos: [...id.logos, { url: u, name: '', kind: id.logos.length === 0 ? 'Main' : 'Alternate' }] })}><img src={u} alt="" /></button>
                 ))}
               </div>
             </Menu>
@@ -174,7 +202,7 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
                 <span className="line">The quick brown fox jumps over the lazy dog</span>
               </div>
               <div className="bk-fontrow">
-                <strong>{f.name}</strong>
+                <strong>{f.name}{f.url && <span className="bk-file"> uploaded file</span>}</strong>
                 <select aria-label={`Where ${f.name} is used`} value={f.role} onChange={(e) => set({ fonts: id.fonts.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof f.role } : x)) })}>
                   {FONT_ROLES.map((r) => <option key={r}>{r}</option>)}
                 </select>
@@ -191,6 +219,12 @@ export default function IdentityEditor({ brandSpaceId, initial, suggestions }: {
               <input value={fontText} placeholder="Type a font name" aria-label="Font name" maxLength={60} onChange={(e) => setFontText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addFont(fontText)} style={{ flex: '1 1 200px' }} />
               <button type="button" className="primary" onClick={() => addFont(fontText)} disabled={!fontText.trim()}>Add</button>
             </div>
+            <label className="bk-link bk-fontfile">
+              <input type="file" accept=".woff2,.woff,.ttf,.otf" hidden onChange={(e) => { addFontFile(e.target.files?.[0]); e.target.value = '' }} />
+              Or upload a font file
+            </label>
+            {fontMsg && <p className="bk-hint" role="alert" style={{ color: '#eb5757' }}>{fontMsg}</p>}
+            {fontUp.item && <div style={{ marginTop: 8, maxWidth: 420 }}><UploadBar item={fontUp.item} onCancel={fontUp.cancel} onRetry={() => { fontUp.retry() }} onDismiss={fontUp.dismiss} /></div>}
             <div className="bk-found">
               <p className="bk-hint">{foundFonts.length ? 'Found on your boards, or pick a popular one.' : 'Or tap a popular one.'}</p>
               <div className="bk-chips">
