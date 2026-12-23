@@ -981,25 +981,25 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
   animation: ambientHue 70s ease-in-out infinite alternate;
   /* a faint wash over the whole page, under the moving clouds */
   background:
-    radial-gradient(130% 100% at 20% 0%, color-mix(in srgb, var(--glow) 9%, transparent), transparent 70%),
-    radial-gradient(130% 100% at 85% 100%, color-mix(in srgb, color-mix(in srgb, var(--glow) 60%, #7c3aed) 8%, transparent), transparent 70%),
-    color-mix(in srgb, var(--glow) 4%, transparent);
+    radial-gradient(130% 100% at 20% 0%, color-mix(in srgb, var(--glow) 5%, transparent), transparent 70%),
+    radial-gradient(130% 100% at 85% 100%, color-mix(in srgb, color-mix(in srgb, var(--glow) 60%, #7c3aed) 4%, transparent), transparent 70%),
+    color-mix(in srgb, var(--glow) 2%, transparent);
 }
 .ambient i { position: absolute; left: 50%; top: 50%; border-radius: 50%; will-change: transform; }
 /* Each cloud sweeps a slow loop around the whole screen, so the colour flows past every edge and through the middle. */
 .ambient .o1 {
   width: max(820px, 104vw); height: max(820px, 104vw); margin: calc(max(820px, 104vw) / -2) 0 0 calc(max(820px, 104vw) / -2);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 31%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 21%, transparent), transparent);
   animation: ambientLoop1 70s ease-in-out infinite;
 }
 .ambient .o2 {
   width: max(760px, 96vw); height: max(760px, 96vw); margin: calc(max(760px, 96vw) / -2) 0 0 calc(max(760px, 96vw) / -2);
-  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 52%, #7c3aed) 28%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 52%, #7c3aed) 17%, transparent), transparent);
   animation: ambientLoop2 92s ease-in-out infinite;
 }
 .ambient .o3 {
   width: max(800px, 100vw); height: max(800px, 100vw); margin: calc(max(800px, 100vw) / -2) 0 0 calc(max(800px, 100vw) / -2);
-  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 58%, #f59e0b) 24%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, color-mix(in srgb, var(--glow) 58%, #f59e0b) 15%, transparent), transparent);
   animation: ambientLoop3 118s ease-in-out infinite;
 }
 :root[data-theme="light"] .ambient { opacity: 0.7; }
