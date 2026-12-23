@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ThemeToggle from '@/components/ThemeToggle'
 import { db } from '@/lib/db'
+import { cleanIdentity, fontHref, isEmptyIdentity } from '@/lib/brandIdentity'
 
 const SERIF = "Georgia, 'Times New Roman', serif"
 
@@ -20,7 +21,7 @@ export default async function SharedBrandPage({ params }: { params: { token: str
   const brand = await db.brandSpace
     .findUnique({
       where: { shareToken: params.token },
-      include: { brandProfile: true, brandKitItems: { where: { type: 'platform_kit', isSelected: true } } },
+      include: { brandProfile: true, brandKitItems: { where: { type: { in: ['platform_kit', 'identity'] }, isSelected: true } } },
     })
     .catch(() => null)
   if (!brand) notFound()
@@ -31,8 +32,10 @@ export default async function SharedBrandPage({ params }: { params: { token: str
     { title: 'Voice', text: profile?.voiceSummary },
     { title: 'Audience', text: profile?.audienceSummary },
   ].filter((s) => s.text)
-  const kits = brand.brandKitItems.map((i) => ({ platform: i.platform ?? 'Platform', ...kitContent(i.contentJson) }))
-  const empty = sections.length === 0 && kits.length === 0
+  const identity = cleanIdentity(brand.brandKitItems.find((i) => i.type === 'identity')?.contentJson)
+  const fontLink = fontHref(identity.fonts.map((f) => f.name))
+  const kits = brand.brandKitItems.filter((i) => i.type === 'platform_kit').map((i) => ({ platform: i.platform ?? 'Platform', ...kitContent(i.contentJson) }))
+  const empty = sections.length === 0 && kits.length === 0 && isEmptyIdentity(identity)
 
   return (
     <main style={{ maxWidth: 760, margin: '0 auto', padding: '40px 16px 60px' }}>
@@ -41,6 +44,47 @@ export default async function SharedBrandPage({ params }: { params: { token: str
       <h1 style={{ fontFamily: SERIF, fontSize: 36, fontWeight: 600, margin: '0 0 28px' }}>{brand.name}</h1>
 
       {empty && <div className="card-empty">This brand guide is still being put together. Check back soon.</div>}
+
+      {fontLink && <link rel="stylesheet" href={fontLink} />}
+      {identity.logos.length > 0 && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 600, margin: '0 0 12px' }}>Logo</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
+            {identity.logos.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noreferrer" download className="card" style={{ display: 'grid', placeItems: 'center', height: 130, padding: 16 }} aria-label={`Open ${l.name || 'logo'}`}>
+                <img src={l.url} alt={l.name || 'Logo'} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {identity.colors.length > 0 && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 600, margin: '0 0 12px' }}>Colours</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+            {identity.colors.map((c, i) => (
+              <div key={i} style={{ width: 110 }}>
+                <div style={{ height: 80, borderRadius: 12, background: c.hex, border: '1px solid var(--border)' }} />
+                <div style={{ fontSize: 13.5, marginTop: 6 }}>{c.name || c.hex.toUpperCase()}</div>
+                {c.name && <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{c.hex.toUpperCase()}</div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {identity.fonts.length > 0 && (
+        <section style={{ marginBottom: 26 }}>
+          <h2 style={{ fontFamily: SERIF, fontSize: 20, fontWeight: 600, margin: '0 0 12px' }}>Fonts</h2>
+          {identity.fonts.map((f) => (
+            <div key={f.name} style={{ padding: '12px 0', borderTop: '1px solid var(--border)' }}>
+              <div style={{ fontFamily: `'${f.name}', Inter, sans-serif`, fontSize: 26 }}>{f.name}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{f.role}</div>
+            </div>
+          ))}
+        </section>
+      )}
 
       {sections.map((s) => (
         <section key={s.title} style={{ marginBottom: 26 }}>

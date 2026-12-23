@@ -1379,3 +1379,49 @@ html[data-intro="seen"] .bc-splash *{animation:none !important}
 .tpl-empty { max-width: 52ch; }
 .tpl-empty h2 { margin: 0 0 10px; font-family: var(--font-serif-dash), Georgia, serif; font-weight: 500; font-size: 30px; }
 .tpl-empty p { margin: 0 0 20px; line-height: 1.6; color: var(--text-secondary); }
+
+/* ---------- Brand Kit ---------- */
+.bk-status { min-height: 20px; margin: -6px 0 18px; font-size: 13.5px; color: var(--text-muted); }
+.bk-status.is-error { color: #eb5757; }
+.bk-link { background: none; border: none; box-shadow: none; padding: 6px 0; min-height: 44px; font-size: 14px; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+.bk-link:hover { background: none; color: var(--text-primary); }
+.bk-bare { width: 100%; min-width: 0; border: none; background: transparent; box-shadow: none; outline: none; padding: 6px 0; min-height: 44px; font-size: 16px; color: var(--text-primary); }
+.bk-bare:focus { border-bottom: 1px solid var(--border-strong); }
+.bk-bare::placeholder { color: var(--text-muted); }
+.bk-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.bk-logo { margin: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+.bk-logo-faces { display: grid; grid-template-columns: 1fr 1fr; height: 130px; }
+.bk-face { display: grid; place-items: center; padding: 14px; }
+.bk-face img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bk-dark { background: #111; }
+.bk-light { background: #fafaf7; }
+.bk-logo figcaption { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px; }
+.bk-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 130px; border: 1px dashed var(--border-strong); border-radius: 16px; background: transparent; box-shadow: none; color: var(--text-secondary); font-size: 14.5px; cursor: pointer; }
+.bk-add:hover { color: var(--text-primary); background: transparent; border-color: var(--text-muted); }
+.bk-plus { font-size: 26px; line-height: 1; }
+.bk-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.bk-color { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px 6px; }
+.bk-swatch { display: block; height: 84px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; position: relative; overflow: hidden; }
+.bk-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.bk-hexrow { display: flex; align-items: center; justify-content: space-between; }
+.bk-hex { background: none; border: none; box-shadow: none; padding: 0; min-height: 44px; font-size: 13.5px; letter-spacing: 0.02em; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.bk-hex:hover { background: none; color: var(--text-primary); }
+.bk-add-color { min-height: 0; }
+.bk-found { margin-top: 16px; }
+.bk-hint { margin: 0 0 10px; font-size: 13.5px; color: var(--text-muted); }
+.bk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: transparent; box-shadow: none; font-size: 14.5px; color: var(--text-secondary); }
+.bk-chip:hover { color: var(--text-primary); border-color: var(--border-strong); background: transparent; }
+.bk-chip i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--border-strong); }
+.bk-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; min-width: 280px; }
+.bk-pick button { padding: 0; min-height: 0; height: 64px; background: #fafaf7; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.bk-pick img { width: 100%; height: 100%; object-fit: cover; }
+.bk-fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.bk-font { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px 8px; }
+.bk-sample { display: flex; align-items: baseline; gap: 16px; min-height: 64px; }
+.bk-sample .aa { font-size: 52px; line-height: 1; }
+.bk-sample .line { font-size: 15px; line-height: 1.4; color: var(--text-secondary); }
+.bk-fontrow { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); margin-top: 12px; padding: 4px 0; }
+.bk-fontrow strong { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.bk-fontrow select { height: 44px; min-height: 44px; font-size: 16px; padding: 0 10px; border-radius: 10px; }
+@media (max-width: 600px) { .bk-colors { grid-template-columns: repeat(2, 1fr); } .bk-pick { min-width: 240px; } }
